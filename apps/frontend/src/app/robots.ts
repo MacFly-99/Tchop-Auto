@@ -1,0 +1,13 @@
+import { MetadataRoute } from "next";
+
+export default function robots(): MetadataRoute.Robots {
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://car-palace.fr";
+  return {
+    rules: {
+      userAgent: "*",
+      allow: "/",
+      disallow: ["/admin/", "/panier/", "/messages/"], // Pages privées
+    },
+    sitemap: `${baseUrl}/sitemap.xml`,
+  };
+}
