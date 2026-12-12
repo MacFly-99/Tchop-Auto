@@ -14,7 +14,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://car-palace.fr";
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://car-palace.vercel.app";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
