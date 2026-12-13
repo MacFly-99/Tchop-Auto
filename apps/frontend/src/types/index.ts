@@ -1,8 +1,19 @@
+export type UserRole = "user" | "admin" | "super_admin";
+
 export type ConditionEnum =
   | "origine"
   | "adaptable"
   | "occasion"
   | "reconditionne";
+
+export interface User {
+  id: number;
+  email: string;
+  full_name: string | null;
+  role: UserRole;
+  is_active: boolean;
+  created_at: string;
+}
 
 export interface Brand {
   id: number;
@@ -27,7 +38,6 @@ export interface Category {
 }
 
 export interface Part {
-  brand_name: string | undefined;
   id: number;
   title: string;
   slug: string;
