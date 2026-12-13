@@ -1,10 +1,10 @@
 [project]
-name = "backend"
+name = "car-palace-backend"
 version = "0.1.0"
-description = "Add your description here"
+description = "API Backend pour la plateforme e-commerce Car Palace"
 readme = "README.md"
 authors = [
-    { name = "MacFly-99", email = "matxav99@gmail.com" }
+    { name = "Car Palace Team", email = "contact.matteo.devweb@gmail.com" }
 ]
 requires-python = ">=3.13"
 dependencies = [
@@ -14,9 +14,6 @@ dependencies = [
     "sqlalchemy>=2.1.10",
     "uvicorn>=0.56.0",
 ]
-
-[project.scripts]
-backend = "backend:main"
 
 [build-system]
 requires = ["uv_build>=0.13.13,<0.14.0"]
