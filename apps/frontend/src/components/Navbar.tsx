@@ -6,17 +6,21 @@ import {
   Car,
   ShoppingCart,
   MessageSquare,
-  Shield,
   Menu,
   X,
   Search,
   LogOut,
-  User,
+  User as UserIcon,
   ChevronDown,
   Package,
+  LayoutDashboard,
+  BarChart3,
+  Globe,
 } from "lucide-react";
+import { User } from "@/types";
+import { logoutAction } from "@/lib/auth";
 
-export default function Navbar() {
+export default function Navbar({ user }: { user: User | null }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
@@ -38,12 +42,10 @@ export default function Navbar() {
     <header className="bg-card/90 backdrop-blur-md border-b border-border text-foreground sticky top-0 z-50 transition-colors duration-300 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Logo avec Dégradé et espace */}
-          <div className="shrink-0 flex items-center gap-2 cursor-pointer">
+          <div className="shrink-0 flex items-center gap-2">
             <Link
               href="/"
               className="flex items-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md p-1"
-              aria-label="Retour à l'accueil Car Palace"
             >
               <div className="bg-linear-to-br from-orange-500 to-red-600 p-2 rounded-lg shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform">
                 <Car className="w-5 h-5 text-white" />
@@ -57,11 +59,7 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Navigation Centrale */}
-          <nav
-            className="hidden lg:flex items-center space-x-1"
-            aria-label="Navigation principale"
-          >
+          <nav className="hidden lg:flex items-center space-x-1">
             <Link
               href="/catalogue"
               className="px-4 py-2 rounded-md hover:bg-background/80 hover:text-primary transition-colors font-medium text-sm"
@@ -76,99 +74,140 @@ export default function Navbar() {
             </Link>
           </nav>
 
-          {/* Espace Utilisateur */}
           <div className="hidden lg:flex items-center space-x-1">
-            <button
-              className="p-2 text-foreground/70 hover:text-primary hover:bg-background/80 rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              aria-label="Rechercher"
-            >
+            <button className="p-2 text-foreground/70 hover:text-primary rounded-md">
               <Search className="w-5 h-5" />
             </button>
             <Link
               href="/messages"
-              className="p-2 text-foreground/70 hover:text-primary hover:bg-background/80 rounded-md transition-colors"
-              aria-label="Messages"
+              className="p-2 text-foreground/70 hover:text-primary rounded-md"
             >
               <MessageSquare className="w-5 h-5" />
             </Link>
             <Link
               href="/panier"
-              className="p-2 text-foreground/70 hover:text-primary hover:bg-background/80 rounded-md transition-colors"
-              aria-label="Panier"
+              className="p-2 text-foreground/70 hover:text-primary rounded-md"
             >
               <ShoppingCart className="w-5 h-5" />
             </Link>
 
             <div className="h-6 w-px bg-border mx-3"></div>
 
-            {/* Bouton + Vendre (Dégradé) */}
-            <Link
-              href="/vendre"
-              className="bg-linear-to-r from-orange-500 to-red-600 text-white px-4 py-2 rounded-md font-bold text-sm shadow-md shadow-orange-500/20 hover:opacity-90 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-orange-500 mr-3"
-            >
-              + Vendre
-            </Link>
+            {user ? (
+              <>
+                <Link
+                  href="/vendre"
+                  className="bg-linear-to-r from-orange-500 to-red-600 text-white px-4 py-2 rounded-md font-bold text-sm shadow-md shadow-orange-500/20 hover:opacity-90 transition-all mr-3"
+                >
+                  + Vendre
+                </Link>
 
-            {/* Menu Utilisateur */}
-            <div className="relative" ref={userMenuRef}>
-              <button
-                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
-                className="flex items-center gap-2 p-1.5 rounded-full hover:bg-background/80 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                aria-expanded={isUserMenuOpen}
-              >
-                <div className="bg-secondary/10 p-1.5 rounded-full">
-                  <User className="w-4 h-4 text-secondary" />
-                </div>
-                <span className="text-sm font-medium text-foreground/80 hidden xl:inline">
-                  admin@car-palace.fr
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 text-foreground/50 transition-transform ${isUserMenuOpen ? "rotate-180" : ""}`}
-                />
-              </button>
-
-              {isUserMenuOpen && (
-                <div className="absolute right-0 mt-2 w-56 bg-card border border-border rounded-xl shadow-xl py-1 z-50 animate-in fade-in zoom-in-95">
-                  <div className="px-4 py-2 border-b border-border">
-                    <p className="text-sm font-medium text-foreground">
-                      Admin Car Palace
-                    </p>
-                    <p className="text-xs text-foreground/60 truncate">
-                      admin@car-palace.fr
-                    </p>
-                  </div>
-                  <Link
-                    href="/mes-pieces"
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm text-foreground hover:bg-background/80 transition-colors"
-                    onClick={() => setIsUserMenuOpen(false)}
-                  >
-                    <Package className="w-4 h-4 text-foreground/60" /> Mes
-                    pièces
-                  </Link>
-                  <Link
-                    href="/admin"
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-secondary hover:bg-secondary/5 transition-colors"
-                    onClick={() => setIsUserMenuOpen(false)}
-                  >
-                    <Shield className="w-4 h-4" /> Espace Admin
-                  </Link>
-                  <div className="border-t border-border my-1"></div>
+                <div className="relative" ref={userMenuRef}>
                   <button
-                    className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-danger hover:bg-danger/10 transition-colors text-left"
-                    onClick={() => setIsUserMenuOpen(false)}
+                    onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                    className="flex items-center gap-2 p-1.5 rounded-full hover:bg-background/80 transition-colors"
                   >
-                    <LogOut className="w-4 h-4" /> Déconnexion
+                    <div className="bg-secondary/10 p-1.5 rounded-full">
+                      <UserIcon className="w-4 h-4 text-secondary" />
+                    </div>
+                    <span className="text-sm font-medium hidden xl:inline">
+                      {user.full_name || user.email}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-foreground/50 transition-transform ${isUserMenuOpen ? "rotate-180" : ""}`}
+                    />
                   </button>
+
+                  {isUserMenuOpen && (
+                    <div className="absolute right-0 mt-2 w-64 bg-card border border-border rounded-xl shadow-xl py-1 z-50 animate-in fade-in zoom-in-95">
+                      <div className="px-4 py-2 border-b border-border">
+                        <p className="text-sm font-bold text-foreground">
+                          {user.full_name || "Utilisateur"}
+                        </p>
+                        <p className="text-xs text-foreground/60 truncate">
+                          {user.email}
+                        </p>
+                        <span className="inline-block mt-1 text-[10px] font-black uppercase tracking-wider bg-primary/10 text-primary px-2 py-0.5 rounded">
+                          {user.role}
+                        </span>
+                      </div>
+
+                      {/* DASHBOARD PERSO (Pour tout le monde) */}
+                      <Link
+                        href="/dashboard"
+                        className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-foreground/80 hover:bg-background/80 transition-colors"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                        <LayoutDashboard className="w-4 h-4 text-foreground/60" />{" "}
+                        Mon Dashboard
+                      </Link>
+                      <Link
+                        href="/mes-pieces"
+                        className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-background/80 transition-colors"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                        <Package className="w-4 h-4 text-foreground/60" /> Mes
+                        pièces
+                      </Link>
+
+                      {/* STATS SECTEUR (Admin & Super Admin) */}
+                      {(user.role === "admin" ||
+                        user.role === "super_admin") && (
+                        <Link
+                          href="/admin/stats"
+                          className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-secondary hover:bg-secondary/5 transition-colors"
+                          onClick={() => setIsUserMenuOpen(false)}
+                        >
+                          <BarChart3 className="w-4 h-4" /> Stats Secteur
+                        </Link>
+                      )}
+
+                      {/* STATS GLOBALES (Super Admin uniquement) */}
+                      {user.role === "super_admin" && (
+                        <Link
+                          href="/admin/global-stats"
+                          className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition-colors"
+                          onClick={() => setIsUserMenuOpen(false)}
+                        >
+                          <Globe className="w-4 h-4" /> Stats Globales
+                        </Link>
+                      )}
+
+                      <div className="border-t border-border my-1"></div>
+                      <form action={logoutAction}>
+                        <button className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-danger hover:bg-danger/10 transition-colors text-left">
+                          <LogOut className="w-4 h-4" /> Déconnexion
+                        </button>
+                      </form>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            ) : (
+              <div className="flex items-center gap-3">
+                <Link
+                  href="/login"
+                  className="font-bold text-sm text-foreground hover:text-primary transition-colors"
+                >
+                  Connexion
+                </Link>
+                <Link
+                  href="/register"
+                  className="bg-linear-to-r from-orange-500 to-red-600 text-white px-4 py-2 rounded-md font-bold text-sm shadow-md hover:opacity-90 transition-all"
+                >
+                  S&apos;inscrire
+                </Link>
+              </div>
+            )}
           </div>
 
-          {/* Mobile Button */}
           <div className="lg:hidden flex items-center">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="text-foreground hover:text-primary p-2 rounded-md"
+              className="text-foreground hover:text-primary p-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              aria-label={
+                isMobileMenuOpen ? "Fermer le menu" : "Ouvrir le menu"
+              }
             >
               {isMobileMenuOpen ? (
                 <X className="w-6 h-6" />
@@ -180,73 +219,122 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Mobile Menu */}
+      {/* Menu Mobile */}
       {isMobileMenuOpen && (
         <div className="lg:hidden bg-card border-t border-border absolute w-full shadow-2xl animate-in slide-in-from-top-2">
-          <nav className="px-4 pt-2 pb-6 space-y-1">
+          <nav
+            className="px-4 pt-2 pb-6 space-y-1"
+            aria-label="Navigation mobile"
+          >
             <Link
               href="/catalogue"
-              className="block px-3 py-3 rounded-md font-medium hover:bg-background/80"
+              className="block px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
               onClick={() => setIsMobileMenuOpen(false)}
             >
               Catalogue
             </Link>
             <Link
               href="/a-propos"
-              className="block px-3 py-3 rounded-md font-medium hover:bg-background/80"
+              className="block px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
               onClick={() => setIsMobileMenuOpen(false)}
             >
               À propos
             </Link>
-            <Link
-              href="/vendre"
-              className="block px-3 py-3 rounded-md font-medium hover:bg-background/80"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              Vendre
-            </Link>
-            <Link
-              href="/mes-pieces"
-              className="block px-3 py-3 rounded-md font-medium hover:bg-background/80"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              Mes pièces
-            </Link>
-            <Link
-              href="/messages"
-              className="block px-3 py-3 rounded-md font-medium hover:bg-background/80"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              Messages
-            </Link>
-            <Link
-              href="/panier"
-              className="block px-3 py-3 rounded-md font-medium hover:bg-background/80"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              Panier
-            </Link>
 
-            <div className="border-t border-border mt-4 pt-4 flex flex-col gap-3">
-              <Link
-                href="/admin"
-                className="px-3 py-3 rounded-md font-bold bg-secondary text-white flex justify-center items-center gap-2"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                <Shield className="w-4 h-4" /> Espace Admin
-              </Link>
-              <div className="mt-4 pt-4 border-t border-border flex flex-col items-center gap-3">
-                <div className="text-sm font-semibold text-foreground/70 bg-background px-3 py-1.5 rounded-md border border-border w-full text-center">
-                  admin@car-palace.fr
+            {user ? (
+              <>
+                <div className="px-3 py-3 border-b border-border mb-2 mt-2">
+                  <p className="font-bold text-foreground">
+                    {user.full_name || user.email}
+                  </p>
+                  <span className="inline-block mt-1 text-[10px] font-black uppercase tracking-wider bg-primary/10 text-primary px-2 py-0.5 rounded">
+                    {user.role}
+                  </span>
                 </div>
-                <button
-                  className="w-full bg-danger/10 text-danger px-3 py-3 rounded-md font-bold flex items-center justify-center gap-2"
+
+                <Link
+                  href="/vendre"
+                  className="block px-3 py-3 rounded-md text-base font-bold bg-linear-to-r from-orange-500 to-red-600 text-white text-center hover:opacity-90 shadow-sm mb-2"
                   onClick={() => setIsMobileMenuOpen(false)}
                 >
-                  <LogOut className="w-4 h-4" /> Déconnexion
-                </button>
+                  + Vendre une pièce
+                </Link>
+
+                <Link
+                  href="/dashboard"
+                  className="block px-3 py-3 rounded-md text-base font-bold text-foreground/80 hover:bg-background transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <LayoutDashboard className="w-4 h-4 inline mr-2" /> Mon
+                  Dashboard
+                </Link>
+                <Link
+                  href="/mes-pieces"
+                  className="block px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Mes pièces
+                </Link>
+                <Link
+                  href="/messages"
+                  className="block px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Messages
+                </Link>
+                <Link
+                  href="/panier"
+                  className="block px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Panier
+                </Link>
+
+                {(user.role === "admin" || user.role === "super_admin") && (
+                  <Link
+                    href="/admin/stats"
+                    className="block px-3 py-3 rounded-md text-base font-bold text-secondary hover:bg-secondary/5 transition-colors"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    <BarChart3 className="w-4 h-4 inline mr-2" /> Stats Secteur
+                  </Link>
+                )}
+                {user.role === "super_admin" && (
+                  <Link
+                    href="/admin/global-stats"
+                    className="block px-3 py-3 rounded-md text-base font-bold text-primary hover:bg-primary/5 transition-colors"
+                    onClick={() => setIsMobileMenuOpen(false)}
+                  >
+                    <Globe className="w-4 h-4 inline mr-2" /> Stats Globales
+                  </Link>
+                )}
+
+                <div className="mt-4 pt-4 border-t border-border">
+                  <form action={logoutAction}>
+                    <button className="w-full px-3 py-3 rounded-md text-base font-bold text-danger bg-danger/10 hover:bg-danger/20 transition-colors flex items-center justify-center gap-2">
+                      <LogOut className="w-4 h-4" /> Déconnexion
+                    </button>
+                  </form>
+                </div>
+              </>
+            ) : (
+              <div className="border-t border-border mt-4 pt-4 flex flex-col gap-3">
+                <Link
+                  href="/login"
+                  className="block px-3 py-3 rounded-md text-base font-bold border border-border text-center hover:bg-background transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  Connexion
+                </Link>
+                <Link
+                  href="/register"
+                  className="block px-3 py-3 rounded-md text-base font-bold bg-linear-to-r from-orange-500 to-red-600 text-white text-center hover:opacity-90 transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  S&apos;inscrire
+                </Link>
               </div>
-            </div>
+            )}
           </nav>
         </div>
       )}
