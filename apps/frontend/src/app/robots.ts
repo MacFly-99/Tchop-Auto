@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin/", "/panier/", "/messages/"], // Pages privées
+      disallow: ["/admin/", "/panier/", "/messages/"],
     },
     sitemap: `${baseUrl}/sitemap.xml`,
   };

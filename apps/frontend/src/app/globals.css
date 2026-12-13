@@ -3,21 +3,16 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* --- LIGHT MODE (Silver / Métal) --- */
-  --background: #e2e8f0; /* Gris Argenté prononcé (Slate-200) */
-  --foreground: #0f172a; /* Bleu Nuit */
-  --card: #f8fafc; /* Blanc cassé / Gris très clair pour les cartes et le header */
+  --background: #e2e8f0;
+  --foreground: #0f172a;
+  --card: #f8fafc;
   --card-foreground: #0f172a;
   --border: #cbd5e1;
-
-  /* Couleurs de marque */
-  --primary: #ea580c; /* Orange de base */
+  --primary: #ea580c;
   --primary-foreground: #ffffff;
-  --secondary: #2563eb; /* Bleu Roi / Électrique */
+  --secondary: #2563eb;
   --secondary-foreground: #ffffff;
-  --footer-bg: #0f4c5c; /* Bleu Pétrole */
-
-  /* Couleurs d'état */
+  --footer-bg: #0f4c5c;
   --danger: #ef4444;
   --danger-foreground: #ffffff;
   --warning: #f59e0b;
@@ -25,19 +20,16 @@
 }
 
 .dark {
-  /* --- DARK MODE (Carbone Noir) --- */
   --background: #09090b;
   --foreground: #f8fafc;
   --card: #18181b;
   --card-foreground: #f8fafc;
   --border: #27272a;
-
   --primary: #ea580c;
   --primary-foreground: #ffffff;
-  --secondary: #3b82f6; /* Bleu un peu plus lumineux en dark */
+  --secondary: #3b82f6;
   --secondary-foreground: #ffffff;
-  --footer-bg: #0a2f36; /* Bleu pétrole très sombre pour le dark mode */
-
+  --footer-bg: #0a2f36;
   --danger: #ef4444;
   --danger-foreground: #ffffff;
   --warning: #f59e0b;
@@ -50,18 +42,15 @@
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-border: var(--border);
-
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-footer-bg: var(--footer-bg);
-
   --color-danger: var(--danger);
   --color-danger-foreground: var(--danger-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
-
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -69,6 +58,15 @@
   * {
     @apply border-border;
   }
+
+  button,
+  [role="button"],
+  a,
+  select,
+  input[type="submit"] {
+    cursor: pointer;
+  }
+
   body {
     @apply bg-background text-foreground transition-colors duration-300 antialiased selection:bg-primary/30 selection:text-primary-foreground;
   }

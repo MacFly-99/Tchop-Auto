@@ -1,7 +1,20 @@
-from fastapi import FastAPI, Response, status
+from fastapi import FastAPI, Response, status, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi.errors import RateLimitExceeded
+
 from app.core.config import settings
+from app.core.limiter import limiter
 from app.api import brands_router, categories_router, parts_router, car_models_router, auth_router
+
+# --- GESTIONNAIRE D'ERREUR PERSONNALISÉ POUR LE RATE LIMITING ---
+async def custom_rate_limit_handler(request: Request, exc: Exception) -> Response:
+    if isinstance(exc, RateLimitExceeded):
+        return JSONResponse(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            content={"detail": "Trop de tentatives de connexion. Veuillez patienter 1 minute."}
+        )
+    raise exc
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -9,6 +22,10 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     description="API de la plateforme e-commerce Car Palace",
 )
+
+# Configuration Rate Limiting
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, custom_rate_limit_handler) # type: ignore
 
 # Configuration CORS stricte
 if settings.BACKEND_CORS_ORIGINS:
