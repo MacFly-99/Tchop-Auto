@@ -6,18 +6,21 @@ class Settings(BaseSettings):
     VERSION: str
     API_V1_STR: str
     
-    # Liste des origines autorisées pour le CORS (Frontend)
+    # Base de données
+    DATABASE_URL: str
+    
+    # Liste des origines autorisées pour le CORS
     BACKEND_CORS_ORIGINS: List[str] = []
     
-    # Clé secrète
+    # Clé secrète (JWT, sessions...)
     SECRET_KEY: str
 
-    # Configuration pour lire le fichier .env
     model_config = SettingsConfigDict(
         env_file=".env", 
         env_file_encoding="utf-8",
-        case_sensitive=True
+        case_sensitive=True,
+        extra="ignore" # Ignore les variables du .env qui ne sont pas déclarées ici
     )
 
-# On instancie les settings pour pouvoir les importer ailleurs
+# On instancie les settings.
 settings = Settings()  # pyright: ignore[reportCallIssue]
