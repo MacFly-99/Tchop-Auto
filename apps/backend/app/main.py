@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.api import brands_router, categories_router, parts_router, car_models_router
+from app.api import brands_router, categories_router, parts_router, car_models_router, auth_router
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -38,7 +38,7 @@ def favicon():
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 # --- INCLUSION DES ROUTES API ---
-# On utilise le préfixe global /api/v1
+app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(brands_router, prefix=settings.API_V1_STR)
 app.include_router(categories_router, prefix=settings.API_V1_STR)
 app.include_router(parts_router, prefix=settings.API_V1_STR)

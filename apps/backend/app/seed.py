@@ -1,11 +1,58 @@
 from app.core.database import SessionLocal
-from app.models import Brand, CarModel, Category
+from app.models import Brand, CarModel, Category, User, UserRole
+from app.core.security import get_password_hash
 
 def seed_data():
     db = SessionLocal()
     try:
+        # ==========================================
+        # 1. CRÉATION DES UTILISATEURS
+        # ==========================================
+        print("Vérification des utilisateurs...")
+        
+        # Super Admin
+        if not db.query(User).filter(User.email == "superadmin@car-palace.fr").first():
+            superadmin = User(
+                email="superadmin@car-palace.fr",
+                hashed_password=get_password_hash("V01tur3,7499!"),
+                full_name="Super Admin",
+                role=UserRole.SUPER_ADMIN,
+                is_active=True
+            )
+            db.add(superadmin)
+            print("Compte Super Admin créé (superadmin@car-palace.fr / V01tur3,7499!)")
+
+        # Admin (pour tester les restrictions)
+        if not db.query(User).filter(User.email == "admin@car-palace.fr").first():
+            admin = User(
+                email="admin@car-palace.fr",
+                hashed_password=get_password_hash("4dm1n,P4ss,74!"),
+                full_name="Admin Test",
+                role=UserRole.ADMIN,
+                is_active=True
+            )
+            db.add(admin)
+            print("Compte Admin créé (admin@car-palace.fr / 4dm1n,P4ss,74!)")
+
+        # User Standard (pour tester)
+        if not db.query(User).filter(User.email == "user@car-palace.fr").first():
+            user = User(
+                email="user@car-palace.fr",
+                hashed_password=get_password_hash("Us3r,P4ss,123!"),
+                full_name="Utilisateur Test",
+                role=UserRole.USER,
+                is_active=True
+            )
+            db.add(user)
+            print("Compte User créé (user@car-palace.fr / Us3r,P4ss,123)")
+
+        db.commit()
+
+        # ==========================================
+        # 2. CRÉATION DES MARQUES ET MODÈLES
+        # ==========================================
         if db.query(Brand).first():
-            print("Les données existent déjà. Seeding annulé.")
+            print("Les marques et catégories existent déjà. Fin du seed.")
             return
 
         print("Insertion des marques et modèles...")
@@ -28,11 +75,16 @@ def seed_data():
             db.add(brand)
             db.commit()
             db.refresh(brand)
+            
             for m_name in models_names:
                 m_slug = m_name.lower().replace(" ", "-")
-                db.add(CarModel(name=m_name, slug=m_slug, brand_id=brand.id))
+                car_model = CarModel(name=m_name, slug=m_slug, brand_id=brand.id)
+                db.add(car_model)
         db.commit()
 
+        # ==========================================
+        # 3. CRÉATION DES CATÉGORIES
+        # ==========================================
         print("Insertion des catégories...")
         categories_data = [
             {"name": "Freinage", "slug": "freinage", "description": "Plaquettes, disques, étriers..."},
@@ -41,13 +93,16 @@ def seed_data():
             {"name": "Moteur/Alimentation", "slug": "moteur-alimentation", "description": "Filtres, pompes, injecteurs..."},
             {"name": "Carrosserie/Vitrage", "slug": "carrosserie-vitrage", "description": "Pare-chocs, rétroviseurs, pare-brise..."},
         ]
+        
         for c_data in categories_data:
             db.add(Category(**c_data))
+        
         db.commit()
-        print("Base de données peuplée avec succès !")
+        print("Base de données initialisée avec succès ! Tous les comptes et données de test sont prêts.")
+
     except Exception as e:
         db.rollback()
-        print(f"Erreur : {e}")
+        print(f"Erreur lors de l'initialisation : {e}")
     finally:
         db.close()
 
