@@ -4,6 +4,6 @@
   "private": true,
   "scripts": {
     "dev:frontend": "pnpm --filter frontend dev",
-    "dev:backend": "cd apps/backend && uvicorn app.main:app --reload"
+    "dev:backend": "uv run --directory apps/backend uvicorn app.main:app --reload"
   }
 }
