@@ -10,16 +10,15 @@ from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Authentification"])
 
-# SÉCURITÉ : Max 5 tentatives par minute par IP pour éviter le brute force
 @router.post("/login", response_model=Token)
 @limiter.limit("5/minute")
 def login(
-    request: Request, 
-    db: Session = Depends(get_db), 
+    request: Request,
+    db: Session = Depends(get_db),
     form_data: OAuth2PasswordRequestForm = Depends()
 ):
     user = db.query(User).filter(User.email == form_data.username).first()
-    
+
     if not user or not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -29,7 +28,7 @@ def login(
     if not user.is_active or user.deleted_at is not None:
         raise HTTPException(status_code=400, detail="Compte inactif ou supprimé")
 
-    access_token = create_access_token(subject=user.email)
+    access_token = create_access_token(subject=user.id)
     return {
         "access_token": access_token,
         "token_type": "bearer",
