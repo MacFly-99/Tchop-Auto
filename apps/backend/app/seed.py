@@ -44,7 +44,7 @@ def seed_data():
                 is_active=True
             )
             db.add(user)
-            print("Compte User créé (user@car-palace.fr / Us3r,P4ss,123)")
+            print("Compte User créé (user@car-palace.fr / Us3r,P4ss,123!)")
 
         db.commit()
 
