@@ -10,6 +10,10 @@ export interface User {
   id: number;
   email: string;
   full_name: string | null;
+  address: string | null;
+  postal_code: string | null;
+  city: string | null;
+  country: string | null;
   role: UserRole;
   is_active: boolean;
   created_at: string;

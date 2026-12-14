@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { ToastProvider } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/auth";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -43,9 +44,11 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen flex flex-col bg-background`}
       >
-        <Navbar user={user} />
-        <main className="grow">{children}</main>
-        <Footer />
+        <ToastProvider>
+          <Navbar user={user} />
+          <main className="grow">{children}</main>
+          <Footer />
+        </ToastProvider>
       </body>
     </html>
   );

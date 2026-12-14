@@ -1,0 +1,220 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from typing import List
+from datetime import datetime, timezone
+
+from app.core.database import get_db
+from app.core.security import get_password_hash, verify_password
+from app.models import User, UserRole
+from app.schemas import (
+    UserResponse, UserCreate, UserUpdate, UserRoleUpdate,
+    PasswordChange, PasswordReset, AccountDelete
+)
+from app.api.deps import get_current_admin, get_current_super_admin, get_current_user
+
+router = APIRouter(prefix="/users", tags=["Utilisateurs"])
+
+ROLE_HIERARCHY = {UserRole.USER: 1, UserRole.ADMIN: 2, UserRole.SUPER_ADMIN: 3}
+
+
+def _check_email_unique(db: Session, email: str, exclude_id: int | None = None) -> None:
+    query = db.query(User).filter(User.email == email)
+    if exclude_id is not None:
+        query = query.filter(User.id != exclude_id)
+    if query.first():
+        raise HTTPException(status_code=400, detail="Cet email est déjà utilisé.")
+
+
+def _apply_user_update(user: User, user_in: UserUpdate, db: Session) -> None:
+    if user_in.email and user_in.email != user.email:
+        _check_email_unique(db, user_in.email, exclude_id=user.id)
+        user.email = user_in.email
+    if user_in.full_name is not None:
+        user.full_name = user_in.full_name
+    if user_in.address is not None:
+        user.address = user_in.address
+    if user_in.postal_code is not None:
+        user.postal_code = user_in.postal_code
+    if user_in.city is not None:
+        user.city = user_in.city
+    if user_in.country is not None:
+        user.country = user_in.country
+
+
+# ==========================================================
+# ROUTES "ME" (Self-service)
+# ==========================================================
+
+@router.put("/me", response_model=UserResponse)
+def update_my_profile(
+    user_in: UserUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    _apply_user_update(current_user, user_in, db)
+    db.commit()
+    db.refresh(current_user)
+    return current_user
+
+
+@router.put("/me/password", status_code=status.HTTP_204_NO_CONTENT)
+def change_my_password(
+    password_in: PasswordChange,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if not verify_password(password_in.current_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Mot de passe actuel incorrect.")
+    current_user.hashed_password = get_password_hash(password_in.new_password)
+    db.commit()
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+def delete_my_account(
+    delete_in: AccountDelete,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role == UserRole.SUPER_ADMIN:
+        raise HTTPException(
+            status_code=403,
+            detail="Le Super Admin ne peut pas supprimer son propre compte."
+        )
+    if not verify_password(delete_in.password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="Mot de passe incorrect.")
+
+    current_user.is_active = False
+    current_user.deleted_at = datetime.now(timezone.utc)
+    db.commit()
+
+
+# ==========================================================
+# ROUTES ADMIN
+# ==========================================================
+
+@router.get("/", response_model=List[UserResponse])
+def get_all_users(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    return db.query(User).filter(User.deleted_at == None).all()
+
+
+@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+def create_user(
+    user_in: UserCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    if ROLE_HIERARCHY[user_in.role] >= ROLE_HIERARCHY[current_user.role]:
+        raise HTTPException(
+            status_code=403,
+            detail="Vous ne pouvez pas créer un utilisateur avec un rôle supérieur ou égal au vôtre."
+        )
+
+    _check_email_unique(db, user_in.email)
+
+    new_user = User(
+        email=user_in.email,
+        full_name=user_in.full_name,
+        hashed_password=get_password_hash(user_in.password),
+        role=user_in.role,
+        is_active=True
+    )
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+    return new_user
+
+
+@router.put("/{user_id}", response_model=UserResponse)
+def update_user(
+    user_id: int,
+    user_in: UserUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    user = db.query(User).filter(User.id == user_id, User.deleted_at == None).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
+
+    # RÈGLE STRICTE : Personne ne peut modifier un Super Admin, excepté lui-même
+    if user.role == UserRole.SUPER_ADMIN and user.id != current_user.id:
+        raise HTTPException(
+            status_code=403,
+            detail="Seul le Super Admin peut modifier son propre compte."
+        )
+
+    # Hiérarchie pour les autres rôles
+    if user.id != current_user.id and ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]:
+        raise HTTPException(status_code=403, detail="Action non autorisée sur cet utilisateur.")
+
+    _apply_user_update(user, user_in, db)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.put("/{user_id}/role", response_model=UserResponse)
+def update_user_role(
+    user_id: int,
+    role_in: UserRoleUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_super_admin)
+):
+    user = db.query(User).filter(User.id == user_id, User.deleted_at == None).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
+    if user.id == current_user.id:
+        raise HTTPException(status_code=400, detail="Vous ne pouvez pas modifier votre propre rôle.")
+    if user.role == UserRole.SUPER_ADMIN:
+        raise HTTPException(status_code=403, detail="Impossible de modifier le rôle d'un Super Admin.")
+
+    user.role = role_in.role
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.put("/{user_id}/reset-password", status_code=status.HTTP_204_NO_CONTENT)
+def admin_reset_password(
+    user_id: int,
+    reset_in: PasswordReset,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    user = db.query(User).filter(User.id == user_id, User.deleted_at == None).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
+
+    # RÈGLE STRICTE : On ne réinitialise jamais le mot de passe d'un Super Admin (même soi-même via l'admin)
+    if user.role == UserRole.SUPER_ADMIN:
+        raise HTTPException(
+            status_code=403,
+            detail="Le mot de passe du Super Admin doit être changé depuis les paramètres."
+        )
+
+    if ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]:
+        raise HTTPException(status_code=403, detail="Action non autorisée sur cet utilisateur.")
+
+    user.hashed_password = get_password_hash(reset_in.new_password)
+    db.commit()
+
+
+@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_user(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin)
+):
+    user = db.query(User).filter(User.id == user_id, User.deleted_at == None).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
+    if user.role == UserRole.SUPER_ADMIN:
+        raise HTTPException(status_code=403, detail="Impossible de supprimer un Super Admin.")
+    if ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]:
+        raise HTTPException(status_code=403, detail="Action non autorisée sur cet utilisateur.")
+
+    user.is_active = False
+    user.deleted_at = datetime.now(timezone.utc)
+    db.commit()
