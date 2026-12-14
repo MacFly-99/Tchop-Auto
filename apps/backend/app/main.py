@@ -5,7 +5,7 @@ from slowapi.errors import RateLimitExceeded
 
 from app.core.config import settings
 from app.core.limiter import limiter
-from app.api import brands_router, categories_router, parts_router, car_models_router, auth_router
+from app.api import brands_router, categories_router, parts_router, car_models_router, auth_router, users_router
 
 # --- GESTIONNAIRE D'ERREUR PERSONNALISÉ POUR LE RATE LIMITING ---
 async def custom_rate_limit_handler(request: Request, exc: Exception) -> Response:
@@ -60,3 +60,4 @@ app.include_router(brands_router, prefix=settings.API_V1_STR)
 app.include_router(categories_router, prefix=settings.API_V1_STR)
 app.include_router(parts_router, prefix=settings.API_V1_STR)
 app.include_router(car_models_router, prefix=settings.API_V1_STR)
+app.include_router(users_router, prefix=settings.API_V1_STR)

@@ -2,19 +2,14 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import jwt, JWTError
 from sqlalchemy.orm import Session
-from typing import cast
-
 from app.core.config import settings
 from app.core.database import get_db
 from app.models import User, UserRole
 from app.schemas import TokenData
 
-# Définit la route où l'utilisateur va s'authentifier
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/login")
 
-def get_current_user(
-    db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)
-) -> User:
+def get_current_user(db: Session = Depends(get_db), token: str = Depends(oauth2_scheme)) -> User:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Impossible de valider les informations d'identification",
@@ -22,15 +17,18 @@ def get_current_user(
     )
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
-        email = payload.get("sub")
-        if not isinstance(email, str):
+        sub = payload.get("sub")
+        if not isinstance(sub, str):
             raise credentials_exception
-        token_data = TokenData(email=email)
+        try:
+            user_id = int(sub)
+        except (ValueError, TypeError):
+            raise credentials_exception
+        token_data = TokenData(user_id=user_id)
     except JWTError:
         raise credentials_exception
-        
-    user = db.query(User).filter(User.email == token_data.email).first()
-    
+
+    user = db.query(User).filter(User.id == token_data.user_id).first()
     if user is None or user.deleted_at is not None:
         raise credentials_exception
     if not user.is_active:

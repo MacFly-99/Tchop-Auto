@@ -14,8 +14,8 @@ import {
   ChevronDown,
   Package,
   LayoutDashboard,
-  BarChart3,
-  Globe,
+  Settings,
+  Shield,
 } from "lucide-react";
 import { User } from "@/types";
 import { logoutAction } from "@/lib/auth";
@@ -37,6 +37,8 @@ export default function Navbar({ user }: { user: User | null }) {
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
+
+  const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
   return (
     <header className="bg-card/90 backdrop-blur-md border-b border-border text-foreground sticky top-0 z-50 transition-colors duration-300 shadow-sm">
@@ -132,7 +134,6 @@ export default function Navbar({ user }: { user: User | null }) {
                         </span>
                       </div>
 
-                      {/* DASHBOARD PERSO (Pour tout le monde) */}
                       <Link
                         href="/dashboard"
                         className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-foreground/80 hover:bg-background/80 transition-colors"
@@ -149,28 +150,26 @@ export default function Navbar({ user }: { user: User | null }) {
                         <Package className="w-4 h-4 text-foreground/60" /> Mes
                         pièces
                       </Link>
+                      <Link
+                        href="/settings"
+                        className="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-background/80 transition-colors"
+                        onClick={() => setIsUserMenuOpen(false)}
+                      >
+                        <Settings className="w-4 h-4 text-foreground/60" />{" "}
+                        Paramètres
+                      </Link>
 
-                      {/* STATS SECTEUR (Admin & Super Admin) */}
-                      {(user.role === "admin" ||
-                        user.role === "super_admin") && (
-                        <Link
-                          href="/admin/stats"
-                          className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-secondary hover:bg-secondary/5 transition-colors"
-                          onClick={() => setIsUserMenuOpen(false)}
-                        >
-                          <BarChart3 className="w-4 h-4" /> Stats Secteur
-                        </Link>
-                      )}
-
-                      {/* STATS GLOBALES (Super Admin uniquement) */}
-                      {user.role === "super_admin" && (
-                        <Link
-                          href="/admin/global-stats"
-                          className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-primary hover:bg-primary/5 transition-colors"
-                          onClick={() => setIsUserMenuOpen(false)}
-                        >
-                          <Globe className="w-4 h-4" /> Stats Globales
-                        </Link>
+                      {isAdmin && (
+                        <>
+                          <div className="border-t border-border my-1"></div>
+                          <Link
+                            href="/admin"
+                            className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-secondary hover:bg-secondary/5 transition-colors"
+                            onClick={() => setIsUserMenuOpen(false)}
+                          >
+                            <Shield className="w-4 h-4" /> Espace Admin
+                          </Link>
+                        </>
                       )}
 
                       <div className="border-t border-border my-1"></div>
@@ -219,7 +218,6 @@ export default function Navbar({ user }: { user: User | null }) {
         </div>
       </div>
 
-      {/* Menu Mobile */}
       {isMobileMenuOpen && (
         <div className="lg:hidden bg-card border-t border-border absolute w-full shadow-2xl animate-in slide-in-from-top-2">
           <nav
@@ -289,23 +287,21 @@ export default function Navbar({ user }: { user: User | null }) {
                 >
                   Panier
                 </Link>
+                <Link
+                  href="/settings"
+                  className="block px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                >
+                  <Settings className="w-4 h-4 inline mr-2" /> Paramètres
+                </Link>
 
-                {(user.role === "admin" || user.role === "super_admin") && (
+                {isAdmin && (
                   <Link
-                    href="/admin/stats"
+                    href="/admin"
                     className="block px-3 py-3 rounded-md text-base font-bold text-secondary hover:bg-secondary/5 transition-colors"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
-                    <BarChart3 className="w-4 h-4 inline mr-2" /> Stats Secteur
-                  </Link>
-                )}
-                {user.role === "super_admin" && (
-                  <Link
-                    href="/admin/global-stats"
-                    className="block px-3 py-3 rounded-md text-base font-bold text-primary hover:bg-primary/5 transition-colors"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    <Globe className="w-4 h-4 inline mr-2" /> Stats Globales
+                    <Shield className="w-4 h-4 inline mr-2" /> Espace Admin
                   </Link>
                 )}
 
