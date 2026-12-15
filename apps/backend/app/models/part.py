@@ -34,16 +34,12 @@ class Part(Base):
         Enum(ConditionEnum), nullable=False, default=ConditionEnum.OCCASION
     )
     stock: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
-
-    # Visibilité : pause/actif par le propriétaire
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
-    # Localisation
-    zip_code: Mapped[Optional[str]] = mapped_column(String(10), index=True, nullable=True)
-    city: Mapped[Optional[str]] = mapped_column(String(100), index=True, nullable=True)
-    region: Mapped[Optional[str]] = mapped_column(String(100), index=True, nullable=True)
+    zip_code: Mapped[str] = mapped_column(String(10), index=True, nullable=False)
+    city: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
+    region: Mapped[str] = mapped_column(String(100), index=True, nullable=False)
 
-    # Clés étrangères
     category_id: Mapped[int] = mapped_column(
         ForeignKey("categories.id", ondelete="RESTRICT"), nullable=False
     )
@@ -54,7 +50,6 @@ class Part(Base):
         ForeignKey("users.id", ondelete="CASCADE"), nullable=True
     )
 
-    # Soft delete
     deleted_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -66,7 +61,6 @@ class Part(Base):
         DateTime(timezone=True), onupdate=func.now()
     )
 
-    # Relations
     category: Mapped["Category"] = relationship("Category", back_populates="parts")
     car_model: Mapped["CarModel"] = relationship("CarModel", back_populates="parts")
     seller: Mapped[Optional["User"]] = relationship("User", back_populates="parts")
