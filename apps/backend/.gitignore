@@ -1,9 +1,14 @@
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.Python
 .venv/
-.env*
+
+# Env
+.env
+
+# Database
 *.db
-*.sqlite
+*.sqlite3
+
+# Uploads (contenu runtime, pas versionné)
+uploads/
