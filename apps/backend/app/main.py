@@ -1,3 +1,4 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request, Response, status
@@ -6,12 +7,19 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from slowapi.errors import RateLimitExceeded
 
+from app.api import (
+    admin_router,
+    auth_router,
+    brands_router,
+    car_models_router,
+    categories_router,
+    parts_router,
+    users_router,
+)
 from app.core.config import settings
 from app.core.limiter import limiter
-from app.api import (
-    auth_router, brands_router, car_models_router,
-    categories_router, parts_router, users_router,
-)
+from app.core.logging import setup_logging
+from app.core.scheduler import shutdown_scheduler, start_scheduler
 
 
 async def custom_rate_limit_handler(request: Request, exc: Exception) -> Response:
@@ -23,11 +31,22 @@ async def custom_rate_limit_handler(request: Request, exc: Exception) -> Respons
     raise exc
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # --- Startup ---
+    setup_logging()
+    start_scheduler()
+    yield
+    # --- Shutdown ---
+    shutdown_scheduler()
+
+
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     description="API de la plateforme e-commerce Car Palace",
+    lifespan=lifespan,
 )
 
 app.state.limiter = limiter
@@ -40,13 +59,15 @@ if settings.BACKEND_CORS_ORIGINS:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=[
-            "Authorization", "Content-Type", "Accept",
-            "Origin", "X-Requested-With",
+            "Authorization",
+            "Content-Type",
+            "Accept",
+            "Origin",
+            "X-Requested-With",
         ],
     )
 
 
-# --- Security headers globaux ---
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
     response = await call_next(request)
@@ -54,7 +75,6 @@ async def add_security_headers(request: Request, call_next):
     return response
 
 
-# --- Routes de base ---
 @app.get("/")
 def root():
     return {
@@ -73,16 +93,17 @@ def favicon():
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# --- Inclusion des routes API ---
+# --- Routes API ---
 app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(users_router, prefix=settings.API_V1_STR)
+app.include_router(admin_router, prefix=settings.API_V1_STR)
 app.include_router(brands_router, prefix=settings.API_V1_STR)
 app.include_router(categories_router, prefix=settings.API_V1_STR)
 app.include_router(car_models_router, prefix=settings.API_V1_STR)
 app.include_router(parts_router, prefix=settings.API_V1_STR)
 
 
-# --- Fichiers statiques (uploads) ---
+# --- Uploads statiques ---
 upload_dir = Path(settings.UPLOAD_DIR)
 upload_dir.mkdir(parents=True, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=str(upload_dir)), name="uploads")

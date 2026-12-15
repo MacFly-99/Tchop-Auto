@@ -10,6 +10,7 @@ from fastapi import (
     Request, UploadFile, status,
 )
 from PIL import Image as PILImage
+from PIL import UnidentifiedImageError
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_admin, get_current_user
@@ -21,6 +22,14 @@ from app.schemas import (
     PartAdminResponse, PartCreate, PartImageResponse,
     PartResponse, PartUpdate,
 )
+
+# --- DURCISSEMENT ANTI DECOMPRESSION BOMB ---
+# Pillow protège par défaut (~178M pixels). On durcit à 50M (≈ 7071×7071),
+# ce qui couvre largement toute photo normale (même 4K = 8M pixels) tout en
+# bloquant les images monstrueuses qui feraient exploser la RAM au décodage.
+# Ce réglage est global à Pillow, appliqué une fois au chargement du module.
+PILImage.MAX_IMAGE_PIXELS = 50_000_000
+
 
 router = APIRouter(prefix="/parts", tags=["Pièces"])
 
@@ -92,7 +101,6 @@ def get_parts(
     if zip_code:
         query = query.filter(Part.zip_code.ilike(f"{zip_code}%"))
 
-    # Tri
     if sort == "price_asc":
         query = query.order_by(Part.price.asc())
     elif sort == "price_desc":
@@ -257,7 +265,7 @@ def delete_part(
 
 
 # ==========================
-# IMAGES
+# IMAGES (upload / suppression)
 # ==========================
 
 @router.post(
@@ -299,13 +307,25 @@ async def upload_part_image(
             detail=f"Image trop volumineuse (max {settings.MAX_IMAGE_SIZE_BYTES // (1024 * 1024)} Mo).",
         )
 
+    # Validation réelle par Pillow (magic bytes + intégrité) puis ré-encodage WebP
+    # → supprime EXIF (GPS, appareil) : conformité RGPD
+    # → protection anti decompression bomb via PILImage.MAX_IMAGE_PIXELS
     try:
         img = PILImage.open(io.BytesIO(content))
         img.verify()
+        # verify() ferme le flux → on rouvre
         img = PILImage.open(io.BytesIO(content))
         if img.mode in ("RGBA", "LA", "P"):
             img = img.convert("RGB")
         img.thumbnail((1920, 1920), PILImage.Resampling.LANCZOS)
+    except PILImage.DecompressionBombError:
+        # Image > 2 × MAX_IMAGE_PIXELS (donc > 100M pixels ici) → refus explicite
+        raise HTTPException(
+            400,
+            detail="Image trop grande (résolution excessive).",
+        )
+    except UnidentifiedImageError:
+        raise HTTPException(400, detail="Fichier image invalide.")
     except Exception:
         raise HTTPException(400, detail="Fichier image invalide.")
 
