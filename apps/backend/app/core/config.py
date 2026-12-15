@@ -8,13 +8,17 @@ class Settings(BaseSettings):
     DATABASE_URL: str
     BACKEND_CORS_ORIGINS: List[str] = []
     SECRET_KEY: str
-    
-    # JWT
+
     ALGORITHM: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int
 
+    # --- Uploads ---
+    UPLOAD_DIR: str = "./uploads"
+    MAX_IMAGE_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 Mo
+    MAX_IMAGES_PER_PART: int = 5
+
     model_config = SettingsConfigDict(
-        env_file=".env", 
+        env_file=".env",
         env_file_encoding="utf-8",
         case_sensitive=True,
         extra="ignore"
