@@ -12,10 +12,16 @@ class Settings(BaseSettings):
     ALGORITHM: str
     ACCESS_TOKEN_EXPIRE_MINUTES: int
 
-    # --- Uploads ---
+    # Uploads
     UPLOAD_DIR: str = "./uploads"
-    MAX_IMAGE_SIZE_BYTES: int = 5 * 1024 * 1024  # 5 Mo
+    MAX_IMAGE_SIZE_BYTES: int = 5 * 1024 * 1024
     MAX_IMAGES_PER_PART: int = 5
+
+    # Logs
+    LOG_DIR: str = "./logs"
+
+    # Purge
+    PURGE_RETENTION_DAYS: int = 30
 
     model_config = SettingsConfigDict(
         env_file=".env",
