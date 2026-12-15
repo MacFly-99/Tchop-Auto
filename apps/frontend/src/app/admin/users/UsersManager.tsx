@@ -6,10 +6,10 @@ import { updateUserRole } from "@/lib/users";
 import { Plus, Trash2, Edit } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { useToast } from "@/components/ui/Toast";
-import UserDetailsModal from "./UserDetailsModal";
-import CreateUserModal from "./CreateUserModal";
-import EditUserModal from "./EditUserModal";
-import DeleteConfirmModal from "./DeleteConfirmModal";
+import UserDetailsModal from "@/components/user/UserDetailsModal";
+import CreateUserModal from "@/components/user/CreateUserModal";
+import EditUserModal from "@/components/user/EditUserModal";
+import DeleteConfirmModal from "@/components/user/DeleteUserModal";
 
 const ROLE_HIERARCHY: Record<UserRole, number> = {
   user: 1,
