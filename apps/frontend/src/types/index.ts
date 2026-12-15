@@ -41,6 +41,15 @@ export interface Category {
   description?: string;
 }
 
+export interface PartImage {
+  id: number;
+  part_id: number;
+  filename: string;
+  url: string;
+  is_primary: boolean;
+  created_at: string;
+}
+
 export interface Part {
   id: number;
   title: string;
@@ -48,12 +57,13 @@ export interface Part {
   description: string;
   price: number;
   condition: ConditionEnum;
-  zip_code?: string;
-  city?: string;
-  region?: string;
+  zip_code: string;
+  city: string;
+  region: string;
   stock: number;
   is_active: boolean;
   created_at: string;
   category: Category;
   car_model: CarModel;
+  images: PartImage[];
 }

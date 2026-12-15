@@ -66,6 +66,9 @@ def get_parts(
     city: Optional[str] = Query(None),
     region: Optional[str] = Query(None),
     zip_code: Optional[str] = Query(None),
+    sort: Optional[str] = Query(
+        None, description="newest (défaut) | price_asc | price_desc"
+    ),
 ):
     query = _base_part_query(db).filter(
         Part.is_active == True,
@@ -88,6 +91,14 @@ def get_parts(
         query = query.filter(Part.region.ilike(f"%{region}%"))
     if zip_code:
         query = query.filter(Part.zip_code.ilike(f"{zip_code}%"))
+
+    # Tri
+    if sort == "price_asc":
+        query = query.order_by(Part.price.asc())
+    elif sort == "price_desc":
+        query = query.order_by(Part.price.desc())
+    else:
+        query = query.order_by(Part.created_at.desc())
 
     return query.all()
 
@@ -128,6 +139,23 @@ def get_all_parts_admin(
     )
 
 
+@router.get("/slug/{slug}", response_model=PartResponse)
+def get_part_by_slug(slug: str, db: Session = Depends(get_db)):
+    """Route SEO : récupère une pièce via son slug (URL propre)."""
+    part = (
+        _base_part_query(db)
+        .filter(
+            Part.slug == slug,
+            Part.is_active == True,
+            Part.deleted_at.is_(None),
+        )
+        .first()
+    )
+    if not part:
+        raise HTTPException(status_code=404, detail="Pièce introuvable.")
+    return part
+
+
 @router.get("/{part_id}", response_model=PartResponse)
 def get_part(part_id: int, db: Session = Depends(get_db)):
     part = (
@@ -164,7 +192,7 @@ def create_part(
     new_part = Part(
         **part_in.model_dump(),
         slug=_create_slug(part_in.title),
-        seller_id=current_user.id,  # FORCÉ côté serveur, jamais du client
+        seller_id=current_user.id,
         is_active=True,
     )
     db.add(new_part)
@@ -229,7 +257,7 @@ def delete_part(
 
 
 # ==========================
-# IMAGES (upload / suppression)
+# IMAGES
 # ==========================
 
 @router.post(
@@ -271,14 +299,12 @@ async def upload_part_image(
             detail=f"Image trop volumineuse (max {settings.MAX_IMAGE_SIZE_BYTES // (1024 * 1024)} Mo).",
         )
 
-    # Validation réelle par Pillow (magic bytes + intégrité) puis ré-encodage WebP
     try:
         img = PILImage.open(io.BytesIO(content))
         img.verify()
-        img = PILImage.open(io.BytesIO(content))  # verify() ferme le flux, on rouvre
+        img = PILImage.open(io.BytesIO(content))
         if img.mode in ("RGBA", "LA", "P"):
             img = img.convert("RGB")
-        # Correction : Pillow ≥ 10.0.0 attend PILImage.Resampling.LANCZOS
         img.thumbnail((1920, 1920), PILImage.Resampling.LANCZOS)
     except Exception:
         raise HTTPException(400, detail="Fichier image invalide.")
