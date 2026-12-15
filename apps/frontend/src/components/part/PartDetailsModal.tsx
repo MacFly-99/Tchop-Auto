@@ -1,6 +1,14 @@
 "use client";
 
-import { MapPin, Package, Calendar, Edit, Trash2 } from "lucide-react";
+import {
+  MapPin,
+  Package,
+  Calendar,
+  Edit,
+  Trash2,
+  User as UserIcon,
+  AlertTriangle,
+} from "lucide-react";
 import { Part } from "@/types";
 import Modal from "@/components/ui/Modal";
 import PartGallery from "@/components/part/PartGallery";
@@ -17,6 +25,10 @@ interface PartDetailsModalProps {
   onClose: () => void;
   onEdit?: () => void;
   onDelete?: () => void;
+  /** Affiché uniquement en vue admin si la pièce est soft-deleted */
+  deletedAt?: string | null;
+  /** Affiché uniquement en vue admin */
+  seller?: { full_name: string | null; email: string } | null;
 }
 
 export default function PartDetailsModal({
@@ -24,6 +36,8 @@ export default function PartDetailsModal({
   onClose,
   onEdit,
   onDelete,
+  deletedAt,
+  seller,
 }: PartDetailsModalProps) {
   return (
     <Modal
@@ -32,6 +46,24 @@ export default function PartDetailsModal({
       ariaLabel={`Détails de ${part.title}`}
     >
       <div className="space-y-4">
+        {deletedAt && (
+          <div className="flex items-start gap-2.5 p-3 rounded-lg bg-danger/10 border border-danger/20 text-danger text-sm">
+            <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+            <div>
+              <p className="font-bold">Annonce supprimée</p>
+              <p className="text-xs mt-0.5">
+                Supprimée le{" "}
+                {new Date(deletedAt).toLocaleDateString("fr-FR", {
+                  day: "numeric",
+                  month: "long",
+                  year: "numeric",
+                })}{" "}
+                (visible uniquement par les administrateurs)
+              </p>
+            </div>
+          </div>
+        )}
+
         <PartGallery images={part.images} alt={part.title} />
 
         <div className="flex items-center gap-2 flex-wrap">
@@ -71,6 +103,21 @@ export default function PartDetailsModal({
             })}
           </span>
         </div>
+
+        {seller && (
+          <div className="flex items-center gap-2.5 p-3 rounded-lg bg-background border border-border text-sm">
+            <UserIcon className="w-4 h-4 text-foreground/60 shrink-0" />
+            <div>
+              <p className="text-xs text-foreground/60 uppercase tracking-wider font-bold">
+                Vendeur
+              </p>
+              <p className="font-medium text-foreground">
+                {seller.full_name || "Sans nom"}{" "}
+                <span className="text-foreground/60">· {seller.email}</span>
+              </p>
+            </div>
+          </div>
+        )}
 
         <div className="text-sm text-foreground/80 whitespace-pre-line leading-relaxed">
           {part.description}
