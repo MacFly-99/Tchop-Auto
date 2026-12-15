@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from app.core.database import get_db
 from app.core.security import get_password_hash, verify_password
-from app.models import User, UserRole
+from app.models import Part, User, UserRole
 from app.schemas import (
     UserResponse, UserCreate, UserUpdate, UserRoleUpdate,
     PasswordChange, PasswordReset, AccountDelete
@@ -41,6 +41,25 @@ def _apply_user_update(user: User, user_in: UserUpdate, db: Session) -> None:
         user.country = user_in.country
 
 
+def _soft_delete_user_and_parts(db: Session, user: User) -> None:
+    """
+    Cascade RGPD : quand un user est supprimé (banni ou auto-suppression),
+    ses annonces sont immédiatement masquées du catalogue et marquées
+    deleted_at (éligibles à la purge différée).
+    """
+    now = datetime.now(timezone.utc)
+    user.is_active = False
+    user.deleted_at = now
+
+    db.query(Part).filter(
+        Part.seller_id == user.id,
+        Part.deleted_at.is_(None),
+    ).update(
+        {"is_active": False, "deleted_at": now},
+        synchronize_session=False,
+    )
+
+
 # ==========================================================
 # ROUTES "ME" (Self-service)
 # ==========================================================
@@ -49,7 +68,7 @@ def _apply_user_update(user: User, user_in: UserUpdate, db: Session) -> None:
 def update_my_profile(
     user_in: UserUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
     _apply_user_update(current_user, user_in, db)
     db.commit()
@@ -61,7 +80,7 @@ def update_my_profile(
 def change_my_password(
     password_in: PasswordChange,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
     if not verify_password(password_in.current_password, current_user.hashed_password):
         raise HTTPException(status_code=400, detail="Mot de passe actuel incorrect.")
@@ -73,18 +92,17 @@ def change_my_password(
 def delete_my_account(
     delete_in: AccountDelete,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
 ):
     if current_user.role == UserRole.SUPER_ADMIN:
         raise HTTPException(
             status_code=403,
-            detail="Le Super Admin ne peut pas supprimer son propre compte."
+            detail="Le Super Admin ne peut pas supprimer son propre compte.",
         )
     if not verify_password(delete_in.password, current_user.hashed_password):
         raise HTTPException(status_code=400, detail="Mot de passe incorrect.")
 
-    current_user.is_active = False
-    current_user.deleted_at = datetime.now(timezone.utc)
+    _soft_delete_user_and_parts(db, current_user)
     db.commit()
 
 
@@ -95,7 +113,7 @@ def delete_my_account(
 @router.get("/", response_model=List[UserResponse])
 def get_all_users(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_admin)
+    current_user: User = Depends(get_current_admin),
 ):
     return db.query(User).filter(User.deleted_at == None).all()
 
@@ -104,12 +122,12 @@ def get_all_users(
 def create_user(
     user_in: UserCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_admin)
+    current_user: User = Depends(get_current_admin),
 ):
     if ROLE_HIERARCHY[user_in.role] >= ROLE_HIERARCHY[current_user.role]:
         raise HTTPException(
             status_code=403,
-            detail="Vous ne pouvez pas créer un utilisateur avec un rôle supérieur ou égal au vôtre."
+            detail="Vous ne pouvez pas créer un utilisateur avec un rôle supérieur ou égal au vôtre.",
         )
 
     _check_email_unique(db, user_in.email)
@@ -119,7 +137,7 @@ def create_user(
         full_name=user_in.full_name,
         hashed_password=get_password_hash(user_in.password),
         role=user_in.role,
-        is_active=True
+        is_active=True,
     )
     db.add(new_user)
     db.commit()
@@ -132,20 +150,20 @@ def update_user(
     user_id: int,
     user_in: UserUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_admin)
+    current_user: User = Depends(get_current_admin),
 ):
-    user = db.query(User).filter(User.id == user_id, User.deleted_at == None).first()
+    user = db.query(User).filter(
+        User.id == user_id, User.deleted_at == None
+    ).first()
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
 
-    # RÈGLE STRICTE : Personne ne peut modifier un Super Admin, excepté lui-même
     if user.role == UserRole.SUPER_ADMIN and user.id != current_user.id:
         raise HTTPException(
             status_code=403,
-            detail="Seul le Super Admin peut modifier son propre compte."
+            detail="Seul le Super Admin peut modifier son propre compte.",
         )
 
-    # Hiérarchie pour les autres rôles
     if user.id != current_user.id and ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]:
         raise HTTPException(status_code=403, detail="Action non autorisée sur cet utilisateur.")
 
@@ -160,9 +178,11 @@ def update_user_role(
     user_id: int,
     role_in: UserRoleUpdate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_super_admin)
+    current_user: User = Depends(get_current_super_admin),
 ):
-    user = db.query(User).filter(User.id == user_id, User.deleted_at == None).first()
+    user = db.query(User).filter(
+        User.id == user_id, User.deleted_at == None
+    ).first()
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
     if user.id == current_user.id:
@@ -181,17 +201,18 @@ def admin_reset_password(
     user_id: int,
     reset_in: PasswordReset,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_admin)
+    current_user: User = Depends(get_current_admin),
 ):
-    user = db.query(User).filter(User.id == user_id, User.deleted_at == None).first()
+    user = db.query(User).filter(
+        User.id == user_id, User.deleted_at == None
+    ).first()
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
 
-    # RÈGLE STRICTE : On ne réinitialise jamais le mot de passe d'un Super Admin (même soi-même via l'admin)
     if user.role == UserRole.SUPER_ADMIN:
         raise HTTPException(
             status_code=403,
-            detail="Le mot de passe du Super Admin doit être changé depuis les paramètres."
+            detail="Le mot de passe du Super Admin doit être changé depuis les paramètres.",
         )
 
     if ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]:
@@ -205,9 +226,11 @@ def admin_reset_password(
 def delete_user(
     user_id: int,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_admin)
+    current_user: User = Depends(get_current_admin),
 ):
-    user = db.query(User).filter(User.id == user_id, User.deleted_at == None).first()
+    user = db.query(User).filter(
+        User.id == user_id, User.deleted_at == None
+    ).first()
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
     if user.role == UserRole.SUPER_ADMIN:
@@ -215,6 +238,5 @@ def delete_user(
     if ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]:
         raise HTTPException(status_code=403, detail="Action non autorisée sur cet utilisateur.")
 
-    user.is_active = False
-    user.deleted_at = datetime.now(timezone.utc)
+    _soft_delete_user_and_parts(db, user)
     db.commit()

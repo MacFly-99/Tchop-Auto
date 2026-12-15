@@ -1,35 +1,77 @@
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy.orm import Session, joinedload
+import io
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import List, Optional
+
+from fastapi import (
+    APIRouter, Depends, File, HTTPException, Query,
+    Request, UploadFile, status,
+)
+from PIL import Image as PILImage
+from sqlalchemy.orm import Session, joinedload
+
+from app.api.deps import get_current_admin, get_current_user
+from app.core.config import settings
 from app.core.database import get_db
-from app.models import Part, CarModel
-from app.schemas import PartResponse
+from app.core.limiter import limiter
+from app.models import CarModel, Category, Part, PartImage, User
+from app.schemas import (
+    PartAdminResponse, PartCreate, PartImageResponse,
+    PartResponse, PartUpdate,
+)
 
 router = APIRouter(prefix="/parts", tags=["Pièces"])
+
+
+# --- Helpers ---
+
+def _create_slug(text: str) -> str:
+    text = text.lower()
+    text = re.sub(r"[^a-z0-9]+", "-", text)
+    return text.strip("-")
+
+
+def _ensure_part_owner(part: Part, user: User) -> None:
+    """Règle métier absolue : seul le propriétaire peut agir sur sa pièce."""
+    if part.seller_id != user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Vous ne pouvez modifier que vos propres annonces.",
+        )
+
+
+def _base_part_query(db: Session):
+    """Query de base avec toutes les relations pré-chargées."""
+    return db.query(Part).options(
+        joinedload(Part.category),
+        joinedload(Part.car_model).joinedload(CarModel.brand),
+        joinedload(Part.images),
+    )
+
+
+# ==========================
+# LECTURE PUBLIQUE
+# ==========================
 
 @router.get("/", response_model=List[PartResponse])
 def get_parts(
     db: Session = Depends(get_db),
-    brand_id: Optional[int] = Query(None, description="Filtrer par marque"),
-    category_id: Optional[int] = Query(None, description="Filtrer par catégorie"),
-    condition: Optional[str] = Query(None, description="Filtrer par état"),
-    min_price: Optional[float] = Query(None, description="Prix minimum"),
-    max_price: Optional[float] = Query(None, description="Prix maximum"),
-    city: Optional[str] = Query(None, description="Filtrer par ville"),
-    region: Optional[str] = Query(None, description="Filtrer par région"),
-    zip_code: Optional[str] = Query(None, description="Filtrer par code postal"),
+    brand_id: Optional[int] = Query(None),
+    category_id: Optional[int] = Query(None),
+    condition: Optional[str] = Query(None),
+    min_price: Optional[float] = Query(None),
+    max_price: Optional[float] = Query(None),
+    city: Optional[str] = Query(None),
+    region: Optional[str] = Query(None),
+    zip_code: Optional[str] = Query(None),
 ):
-    """
-    Récupère les pièces avec tous les filtres possibles.
-    Grâce aux schémas imbriqués, la réponse inclura automatiquement 
-    la marque, le modèle et la catégorie.
-    """
-    query = db.query(Part).options(
-        joinedload(Part.category),
-        joinedload(Part.car_model).joinedload(CarModel.brand)
-    ).filter(Part.is_active == True)
+    query = _base_part_query(db).filter(
+        Part.is_active == True,
+        Part.deleted_at.is_(None),
+    )
 
-    # Application des filtres
     if brand_id:
         query = query.join(Part.car_model).filter(CarModel.brand_id == brand_id)
     if category_id:
@@ -45,7 +87,252 @@ def get_parts(
     if region:
         query = query.filter(Part.region.ilike(f"%{region}%"))
     if zip_code:
-        # Pour le code postal, on cherche souvent par préfixe (ex: 75 pour Paris)
         query = query.filter(Part.zip_code.ilike(f"{zip_code}%"))
 
     return query.all()
+
+
+@router.get("/me", response_model=List[PartResponse])
+def get_my_parts(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Mes annonces (actives + en pause, hors supprimées)."""
+    return (
+        _base_part_query(db)
+        .filter(
+            Part.seller_id == current_user.id,
+            Part.deleted_at.is_(None),
+        )
+        .order_by(Part.created_at.desc())
+        .all()
+    )
+
+
+@router.get("/admin/all", response_model=List[PartAdminResponse])
+def get_all_parts_admin(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_admin),
+):
+    """Vue admin : toutes les annonces, y compris supprimées (audit)."""
+    return (
+        db.query(Part)
+        .options(
+            joinedload(Part.category),
+            joinedload(Part.car_model).joinedload(CarModel.brand),
+            joinedload(Part.images),
+            joinedload(Part.seller),
+        )
+        .order_by(Part.created_at.desc())
+        .all()
+    )
+
+
+@router.get("/{part_id}", response_model=PartResponse)
+def get_part(part_id: int, db: Session = Depends(get_db)):
+    part = (
+        _base_part_query(db)
+        .filter(
+            Part.id == part_id,
+            Part.is_active == True,
+            Part.deleted_at.is_(None),
+        )
+        .first()
+    )
+    if not part:
+        raise HTTPException(status_code=404, detail="Pièce introuvable.")
+    return part
+
+
+# ==========================
+# CRÉATION / MISE À JOUR / SUPPRESSION
+# ==========================
+
+@router.post("/", response_model=PartResponse, status_code=status.HTTP_201_CREATED)
+@limiter.limit("5/minute")
+def create_part(
+    request: Request,
+    part_in: PartCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    if not db.query(Category).filter(Category.id == part_in.category_id).first():
+        raise HTTPException(404, detail="Catégorie introuvable.")
+    if not db.query(CarModel).filter(CarModel.id == part_in.car_model_id).first():
+        raise HTTPException(404, detail="Modèle de voiture introuvable.")
+
+    new_part = Part(
+        **part_in.model_dump(),
+        slug=_create_slug(part_in.title),
+        seller_id=current_user.id,  # FORCÉ côté serveur, jamais du client
+        is_active=True,
+    )
+    db.add(new_part)
+    db.commit()
+    db.refresh(new_part)
+
+    return _base_part_query(db).filter(Part.id == new_part.id).first()
+
+
+@router.put("/{part_id}", response_model=PartResponse)
+def update_part(
+    part_id: int,
+    part_in: PartUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    part = db.query(Part).filter(
+        Part.id == part_id, Part.deleted_at.is_(None)
+    ).first()
+    if not part:
+        raise HTTPException(404, detail="Pièce introuvable.")
+
+    _ensure_part_owner(part, current_user)
+
+    if part_in.category_id is not None:
+        if not db.query(Category).filter(Category.id == part_in.category_id).first():
+            raise HTTPException(404, detail="Catégorie introuvable.")
+    if part_in.car_model_id is not None:
+        if not db.query(CarModel).filter(CarModel.id == part_in.car_model_id).first():
+            raise HTTPException(404, detail="Modèle de voiture introuvable.")
+
+    update_data = part_in.model_dump(exclude_unset=True)
+    if "title" in update_data:
+        part.slug = _create_slug(update_data["title"])
+
+    for field, value in update_data.items():
+        setattr(part, field, value)
+
+    db.commit()
+    db.refresh(part)
+
+    return _base_part_query(db).filter(Part.id == part.id).first()
+
+
+@router.delete("/{part_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_part(
+    part_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    part = db.query(Part).filter(
+        Part.id == part_id, Part.deleted_at.is_(None)
+    ).first()
+    if not part:
+        raise HTTPException(404, detail="Pièce introuvable.")
+
+    _ensure_part_owner(part, current_user)
+
+    part.is_active = False
+    part.deleted_at = datetime.now(timezone.utc)
+    db.commit()
+
+
+# ==========================
+# IMAGES (upload / suppression)
+# ==========================
+
+@router.post(
+    "/{part_id}/images",
+    response_model=PartImageResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+@limiter.limit("20/minute")
+async def upload_part_image(
+    request: Request,
+    part_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    part = db.query(Part).filter(
+        Part.id == part_id, Part.deleted_at.is_(None)
+    ).first()
+    if not part:
+        raise HTTPException(404, detail="Pièce introuvable.")
+
+    _ensure_part_owner(part, current_user)
+
+    existing_count = (
+        db.query(PartImage).filter(PartImage.part_id == part_id).count()
+    )
+    if existing_count >= settings.MAX_IMAGES_PER_PART:
+        raise HTTPException(
+            400,
+            detail=f"Maximum {settings.MAX_IMAGES_PER_PART} images par annonce.",
+        )
+
+    content = await file.read()
+    if len(content) == 0:
+        raise HTTPException(400, detail="Fichier vide.")
+    if len(content) > settings.MAX_IMAGE_SIZE_BYTES:
+        raise HTTPException(
+            413,
+            detail=f"Image trop volumineuse (max {settings.MAX_IMAGE_SIZE_BYTES // (1024 * 1024)} Mo).",
+        )
+
+    # Validation réelle par Pillow (magic bytes + intégrité) puis ré-encodage WebP
+    try:
+        img = PILImage.open(io.BytesIO(content))
+        img.verify()
+        img = PILImage.open(io.BytesIO(content))  # verify() ferme le flux, on rouvre
+        if img.mode in ("RGBA", "LA", "P"):
+            img = img.convert("RGB")
+        # Correction : Pillow ≥ 10.0.0 attend PILImage.Resampling.LANCZOS
+        img.thumbnail((1920, 1920), PILImage.Resampling.LANCZOS)
+    except Exception:
+        raise HTTPException(400, detail="Fichier image invalide.")
+
+    filename = f"{uuid.uuid4()}.webp"
+    dir_path = Path(settings.UPLOAD_DIR) / "parts" / str(part_id)
+    dir_path.mkdir(parents=True, exist_ok=True)
+    file_path = dir_path / filename
+
+    img.save(file_path, "WEBP", quality=85, optimize=True)
+
+    image = PartImage(
+        part_id=part_id,
+        filename=filename,
+        original_name=file.filename or "image",
+        size_bytes=file_path.stat().st_size,
+        is_primary=(existing_count == 0),
+    )
+    db.add(image)
+    db.commit()
+    db.refresh(image)
+    return image
+
+
+@router.delete(
+    "/{part_id}/images/{image_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_part_image(
+    part_id: int,
+    image_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    part = db.query(Part).filter(
+        Part.id == part_id, Part.deleted_at.is_(None)
+    ).first()
+    if not part:
+        raise HTTPException(404, detail="Pièce introuvable.")
+
+    _ensure_part_owner(part, current_user)
+
+    image = db.query(PartImage).filter(
+        PartImage.id == image_id, PartImage.part_id == part_id
+    ).first()
+    if not image:
+        raise HTTPException(404, detail="Image introuvable.")
+
+    file_path = Path(settings.UPLOAD_DIR) / "parts" / str(part_id) / image.filename
+    try:
+        if file_path.exists():
+            file_path.unlink()
+    except OSError:
+        pass
+
+    db.delete(image)
+    db.commit()

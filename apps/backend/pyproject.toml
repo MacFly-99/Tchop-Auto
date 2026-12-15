@@ -9,6 +9,7 @@ dependencies = [
     "email-validator>=2.4.0",
     "fastapi>=0.166.0",
     "passlib[bcrypt]>=1.9.6",
+    "pillow>=13.0.0",
     "pydantic-settings>=2.16.4",
     "python-jose[cryptography]>=3.5.0",
     "python-multipart>=0.0.34",
