@@ -10,5 +10,8 @@ __pycache__/
 *.db
 *.sqlite3
 
-# Uploads (contenu runtime, pas versionné)
+# Logs
+logs/
+
+# Uploads
 uploads/

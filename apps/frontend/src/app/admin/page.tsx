@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Users, BarChart3, Globe, Shield, Package } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import PurgeCard from "./PurgeCard";
 
 export const metadata = {
   title: "Espace Admin | Car Palace",
@@ -87,6 +88,12 @@ export default async function AdminHubPage() {
           </Link>
         )}
       </div>
+
+      {user.role === "super_admin" && (
+        <div className="mt-12">
+          <PurgeCard />
+        </div>
+      )}
     </div>
   );
 }
