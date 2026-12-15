@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import { getBrands, getCategories } from "@/lib/api";
 import { getParts, normalizeFilters } from "@/lib/parts";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import PartCard from "@/components/PartCard";
+import PartCard from "@/components/part/PartCard";
 import CatalogueFilters from "./CatalogueFilters";
 
 export const dynamic = "force-dynamic";

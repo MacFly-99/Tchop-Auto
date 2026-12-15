@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, Calendar, MapPin, Package } from "lucide-react";
 import { getPartBySlug, getUploadUrl } from "@/lib/parts";
 import Breadcrumbs from "@/components/Breadcrumbs";
-import PartGallery from "@/components/PartGallery";
+import PartGallery from "@/components/part/PartGallery";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,6 @@ const conditionLabels: Record<string, string> = {
   reconditionne: "Reconditionné",
 };
 
-// Mapping condition → Schema.org itemCondition
 const conditionSchemaMap: Record<string, string> = {
   origine: "https://schema.org/NewCondition",
   adaptable: "https://schema.org/NewCondition",
@@ -190,7 +189,7 @@ export default async function PartDetailPage({
             </button>
             <Link
               href="/catalogue"
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-border font-bold hover:bg-background transition-colors"
+              className="flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-card border-2 border-foreground/30 text-foreground font-bold hover:border-foreground/60 hover:shadow-md transition-all shadow-sm"
             >
               <ArrowLeft className="w-4 h-4" /> Retour au catalogue
             </Link>
