@@ -121,7 +121,6 @@ export default function EditPartModal({
         </h2>
       </div>
 
-      {/* Tabs */}
       <div className="flex border-b border-border mb-6">
         <button
           type="button"

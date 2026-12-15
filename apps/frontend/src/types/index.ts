@@ -67,3 +67,15 @@ export interface Part {
   car_model: CarModel;
   images: PartImage[];
 }
+
+export interface SellerSummary {
+  id: number;
+  full_name: string | null;
+  email: string;
+  role: UserRole;
+}
+
+export interface PartAdmin extends Part {
+  deleted_at: string | null;
+  seller: SellerSummary | null;
+}

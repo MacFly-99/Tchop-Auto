@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { Part, PartImage } from "@/types";
+import { Part, PartAdmin, PartImage } from "@/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -24,7 +24,7 @@ export interface PartCreateInput {
   stock: number;
   category_id: number;
   car_model_id: number;
-  _website?: string;
+  _website?: string; // honeypot
 }
 
 export interface PartUpdateInput {
@@ -39,7 +39,7 @@ export interface PartUpdateInput {
   category_id?: number;
   car_model_id?: number;
   is_active?: boolean;
-  _website?: string;
+  _website?: string; // honeypot
 }
 
 export async function fetchMyParts(): Promise<Part[]> {
@@ -53,16 +53,25 @@ export async function fetchMyParts(): Promise<Part[]> {
   return res.json();
 }
 
+export async function fetchAllPartsAdmin(): Promise<PartAdmin[]> {
+  const headers = await getAuthHeader();
+  const res = await fetch(`${API_URL}/parts/admin/all`, {
+    headers,
+    cache: "no-store",
+  });
+  if (!res.ok)
+    throw new Error("Erreur lors de la récupération de toutes les pièces");
+  return res.json();
+}
+
 export async function createPart(
   data: PartCreateInput,
 ): Promise<{ error?: string; part?: Part }> {
-  // Honeypot : si rempli, c'est un bot → on renvoie une erreur générique
   if (data._website && data._website.length > 0) {
     console.warn("[SECURITY] Honeypot triggered on createPart");
     return { error: "Une erreur est survenue lors de la création." };
   }
 
-  // On retire le honeypot avant l'envoi à FastAPI (non déclaré côté Pydantic)
   const payload = { ...data };
   delete payload._website;
 
@@ -107,6 +116,7 @@ export async function updatePart(
   revalidatePath("/mes-pieces");
   revalidatePath("/catalogue");
   revalidatePath("/");
+  revalidatePath("/admin/parts");
   return { part: await res.json() };
 }
 
@@ -123,6 +133,7 @@ export async function deletePart(partId: number): Promise<{ error?: string }> {
   revalidatePath("/mes-pieces");
   revalidatePath("/catalogue");
   revalidatePath("/");
+  revalidatePath("/admin/parts");
   return {};
 }
 
@@ -131,7 +142,6 @@ export async function uploadPartImage(
   formData: FormData,
 ): Promise<{ error?: string; image?: PartImage }> {
   const headers = await getAuthHeader();
-  // Ne PAS définir Content-Type : fetch génère le boundary multipart automatiquement
   const res = await fetch(`${API_URL}/parts/${partId}/images`, {
     method: "POST",
     headers,
