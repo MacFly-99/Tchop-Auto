@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Plus, Edit, Trash2, ExternalLink } from "lucide-react";
 import { Brand, Category, CarModel, Part } from "@/types";
 import PartDetailsModal from "@/components/part/PartDetailsModal";
-import EditPartModal from "./EditPartModal";
-import DeletePartModal from "./DeletePartModal";
+import EditPartModal from "@/components/part/EditPartModal";
+import DeletePartModal from "@/components/part/DeletePartModal";
 
 const conditionLabels: Record<string, string> = {
   origine: "Origine",
