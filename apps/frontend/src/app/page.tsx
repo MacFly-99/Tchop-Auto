@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import Hero from "@/components/Hero";
-import PartCard from "@/components/PartCard";
+import PartCard from "@/components/part/PartCard";
 import { getBrands, getCategories } from "@/lib/api";
 import { getParts, normalizeFilters } from "@/lib/parts";
 
