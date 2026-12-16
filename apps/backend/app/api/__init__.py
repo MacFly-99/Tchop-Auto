@@ -5,6 +5,8 @@ from .car_models import router as car_models_router
 from .cart import router as cart_router
 from .categories import router as categories_router
 from .parts import router as parts_router
+from .regions import router as regions_router
+from .stats import router as stats_router
 from .users import router as users_router
 
 __all__ = [
@@ -15,5 +17,7 @@ __all__ = [
     "cart_router",
     "categories_router",
     "parts_router",
+    "regions_router",
+    "stats_router",
     "users_router",
 ]
