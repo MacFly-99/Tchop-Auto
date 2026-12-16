@@ -5,10 +5,16 @@ from datetime import datetime, timezone
 
 from app.core.database import get_db
 from app.core.security import get_password_hash, verify_password
-from app.models import Part, User, UserRole
+from app.models import Part, Region, User, UserRole
 from app.schemas import (
-    UserResponse, UserCreate, UserUpdate, UserRoleUpdate,
-    PasswordChange, PasswordReset, AccountDelete
+    UserResponse,
+    UserCreate,
+    UserUpdate,
+    UserRoleUpdate,
+    UserAdminRegionUpdate,
+    PasswordChange,
+    PasswordReset,
+    AccountDelete,
 )
 from app.api.deps import get_current_admin, get_current_super_admin, get_current_user
 
@@ -17,12 +23,21 @@ router = APIRouter(prefix="/users", tags=["Utilisateurs"])
 ROLE_HIERARCHY = {UserRole.USER: 1, UserRole.ADMIN: 2, UserRole.SUPER_ADMIN: 3}
 
 
-def _check_email_unique(db: Session, email: str, exclude_id: int | None = None) -> None:
+def _check_email_unique(
+    db: Session, email: str, exclude_id: int | None = None
+) -> None:
     query = db.query(User).filter(User.email == email)
     if exclude_id is not None:
         query = query.filter(User.id != exclude_id)
     if query.first():
         raise HTTPException(status_code=400, detail="Cet email est déjà utilisé.")
+
+
+def _validate_region_exists(db: Session, region_id: int) -> Region:
+    region = db.query(Region).filter(Region.id == region_id).first()
+    if not region:
+        raise HTTPException(status_code=404, detail="Région introuvable.")
+    return region
 
 
 def _apply_user_update(user: User, user_in: UserUpdate, db: Session) -> None:
@@ -39,13 +54,15 @@ def _apply_user_update(user: User, user_in: UserUpdate, db: Session) -> None:
         user.city = user_in.city
     if user_in.country is not None:
         user.country = user_in.country
+    if user_in.region_id is not None:
+        _validate_region_exists(db, user_in.region_id)
+        user.region_id = user_in.region_id
 
 
 def _soft_delete_user_and_parts(db: Session, user: User) -> None:
     """
-    Cascade RGPD : quand un user est supprimé (banni ou auto-suppression),
-    ses annonces sont immédiatement masquées du catalogue et marquées
-    deleted_at (éligibles à la purge différée).
+    Cascade RGPD : quand un user est supprimé, ses annonces sont immédiatement
+    masquées du catalogue et marquées deleted_at.
     """
     now = datetime.now(timezone.utc)
     user.is_active = False
@@ -82,7 +99,9 @@ def change_my_password(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    if not verify_password(password_in.current_password, current_user.hashed_password):
+    if not verify_password(
+        password_in.current_password, current_user.hashed_password
+    ):
         raise HTTPException(status_code=400, detail="Mot de passe actuel incorrect.")
     current_user.hashed_password = get_password_hash(password_in.new_password)
     db.commit()
@@ -118,7 +137,9 @@ def get_all_users(
     return db.query(User).filter(User.deleted_at == None).all()
 
 
-@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/", response_model=UserResponse, status_code=status.HTTP_201_CREATED
+)
 def create_user(
     user_in: UserCreate,
     db: Session = Depends(get_db),
@@ -164,8 +185,13 @@ def update_user(
             detail="Seul le Super Admin peut modifier son propre compte.",
         )
 
-    if user.id != current_user.id and ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]:
-        raise HTTPException(status_code=403, detail="Action non autorisée sur cet utilisateur.")
+    if (
+        user.id != current_user.id
+        and ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]
+    ):
+        raise HTTPException(
+            status_code=403, detail="Action non autorisée sur cet utilisateur."
+        )
 
     _apply_user_update(user, user_in, db)
     db.commit()
@@ -186,11 +212,126 @@ def update_user_role(
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
     if user.id == current_user.id:
-        raise HTTPException(status_code=400, detail="Vous ne pouvez pas modifier votre propre rôle.")
+        raise HTTPException(
+            status_code=400, detail="Vous ne pouvez pas modifier votre propre rôle."
+        )
     if user.role == UserRole.SUPER_ADMIN:
-        raise HTTPException(status_code=403, detail="Impossible de modifier le rôle d'un Super Admin.")
+        raise HTTPException(
+            status_code=403, detail="Impossible de modifier le rôle d'un Super Admin."
+        )
+
+    # La promotion vers `admin` DOIT passer par /admin-region (région obligatoire)
+    if role_in.role == UserRole.ADMIN:
+        raise HTTPException(
+            status_code=400,
+            detail="Utilisez PUT /users/{id}/admin-region pour promouvoir un administrateur (région requise).",
+        )
+
+    # Si on rétrograde un admin en user → on libère sa région
+    if role_in.role == UserRole.USER and user.admin_region_id is not None:
+        user.admin_region_id = None
+
+    # Si on promeut en super_admin → on libère sa région (super_admin est global)
+    if role_in.role == UserRole.SUPER_ADMIN:
+        user.admin_region_id = None
 
     user.role = role_in.role
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.put("/{user_id}/admin-region", response_model=UserResponse)
+def assign_admin_region(
+    user_id: int,
+    body: UserAdminRegionUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_super_admin),
+):
+    """
+    Promeut un utilisateur admin d'une région (rôle + région atomiques).
+    Réservé au Super Admin.
+
+    Règles métier vérifiées :
+    1. L'admin doit résider dans la région assignée (user.region_id == region.id)
+    2. Une région ne peut avoir qu'un seul admin (409 sinon)
+    3. Un Super Admin ne peut pas se voir assigner une région
+    4. L'utilisateur cible ne peut pas être un Super Admin
+    """
+    user = db.query(User).filter(
+        User.id == user_id, User.deleted_at == None
+    ).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
+    if user.id == current_user.id:
+        raise HTTPException(
+            status_code=400,
+            detail="Vous ne pouvez pas vous assigner une région à vous-même.",
+        )
+    if user.role == UserRole.SUPER_ADMIN:
+        raise HTTPException(
+            status_code=403,
+            detail="Impossible d'assigner une région à un Super Admin.",
+        )
+
+    region = _validate_region_exists(db, body.region_id)
+
+    # Règle 1 : l'admin doit être lié à sa région (résidence)
+    if user.region_id != region.id:
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                f"L'admin doit résider dans la région assignée ({region.name}). "
+                "Renseignez d'abord sa région de résidence."
+            ),
+        )
+
+    # Règle 2 : une région = un seul admin
+    existing_admin = (
+        db.query(User)
+        .filter(
+            User.admin_region_id == region.id,
+            User.id != user.id,
+            User.deleted_at == None,
+        )
+        .first()
+    )
+    if existing_admin:
+        raise HTTPException(
+            status_code=409,
+            detail=f"La région {region.name} est déjà assignée à {existing_admin.email}.",
+        )
+
+    user.role = UserRole.ADMIN
+    user.admin_region_id = region.id
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.delete("/{user_id}/admin-region", response_model=UserResponse)
+def unassign_admin_region(
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_super_admin),
+):
+    """
+    Retire l'admin de sa région et le rétrograde en user.
+    Libère la région pour un autre admin.
+    """
+    user = db.query(User).filter(
+        User.id == user_id, User.deleted_at == None
+    ).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
+    if user.admin_region_id is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Cet utilisateur n'est admin d'aucune région.",
+        )
+
+    user.admin_region_id = None
+    user.role = UserRole.USER
     db.commit()
     db.refresh(user)
     return user
@@ -216,7 +357,9 @@ def admin_reset_password(
         )
 
     if ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]:
-        raise HTTPException(status_code=403, detail="Action non autorisée sur cet utilisateur.")
+        raise HTTPException(
+            status_code=403, detail="Action non autorisée sur cet utilisateur."
+        )
 
     user.hashed_password = get_password_hash(reset_in.new_password)
     db.commit()
@@ -234,9 +377,13 @@ def delete_user(
     if not user:
         raise HTTPException(status_code=404, detail="Utilisateur non trouvé.")
     if user.role == UserRole.SUPER_ADMIN:
-        raise HTTPException(status_code=403, detail="Impossible de supprimer un Super Admin.")
+        raise HTTPException(
+            status_code=403, detail="Impossible de supprimer un Super Admin."
+        )
     if ROLE_HIERARCHY[user.role] >= ROLE_HIERARCHY[current_user.role]:
-        raise HTTPException(status_code=403, detail="Action non autorisée sur cet utilisateur.")
+        raise HTTPException(
+            status_code=403, detail="Action non autorisée sur cet utilisateur."
+        )
 
     _soft_delete_user_and_parts(db, user)
     db.commit()

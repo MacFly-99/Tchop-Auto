@@ -15,6 +15,8 @@ from app.api import (
     cart_router,
     categories_router,
     parts_router,
+    regions_router,
+    stats_router,
     users_router,
 )
 from app.core.config import settings
@@ -101,6 +103,8 @@ app.include_router(categories_router, prefix=settings.API_V1_STR)
 app.include_router(car_models_router, prefix=settings.API_V1_STR)
 app.include_router(parts_router, prefix=settings.API_V1_STR)
 app.include_router(cart_router, prefix=settings.API_V1_STR)
+app.include_router(regions_router, prefix=settings.API_V1_STR)
+app.include_router(stats_router, prefix=settings.API_V1_STR)
 
 
 # --- Uploads statiques ---
