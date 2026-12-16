@@ -13,19 +13,19 @@ import {
 } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://auto-tchop.fr";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://tchop-auto.fr";
 
 export const metadata: Metadata = {
-  title: "À propos | Auto Tchop",
+  title: "À propos | Tchop Auto",
   description:
-    "Découvrez la mission, les valeurs et l'histoire d'Auto Tchop, la plateforme française de référence pour l'achat et la vente de pièces détachées automobiles.",
+    "Découvrez la mission, les valeurs et l'histoire d'Tchop Auto, la plateforme française de référence pour l'achat et la vente de pièces détachées automobiles.",
   alternates: { canonical: "/a-propos" },
   openGraph: {
     type: "website",
     locale: "fr_FR",
     url: "/a-propos",
-    siteName: "Auto Tchop",
-    title: "À propos de Auto Tchop",
+    siteName: "Tchop Auto",
+    title: "À propos de Tchop Auto",
     description:
       "Notre mission : connecter les passionnés d'automobile avec les bonnes pièces, au bon endroit et au bon prix.",
     images: [
@@ -33,13 +33,13 @@ export const metadata: Metadata = {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "À propos de Auto Tchop",
+        alt: "À propos de Tchop Auto",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "À propos de Auto Tchop",
+    title: "À propos de Tchop Auto",
     description:
       "Notre mission : connecter les passionnés d'automobile avec les bonnes pièces, au bon endroit et au bon prix.",
   },
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
-  name: "Auto Tchop",
+  name: "Tchop Auto",
   url: siteUrl,
   logo: `${siteUrl}/logo.png`,
   description:
@@ -88,7 +88,7 @@ export default function AboutPage() {
               </span>
             </h1>
             <p className="text-lg sm:text-xl text-foreground/70 max-w-2xl mx-auto leading-relaxed">
-              Auto Tchop connecte les passionnés d&apos;automobile avec les
+              Tchop Auto connecte les passionnés d&apos;automobile avec les
               bonnes pièces, au bon endroit et au bon prix.
             </p>
           </div>
@@ -107,7 +107,7 @@ export default function AboutPage() {
             </h2>
             <div className="space-y-4 text-foreground/80 leading-relaxed">
               <p>
-                Auto Tchop est né d&apos;un constat simple : trouver une pièce
+                Tchop Auto est né d&apos;un constat simple : trouver une pièce
                 détachée adaptée à son véhicule relève souvent du parcours du
                 combattant. Entre les sites étrangers, les prix opaques et les
                 délais de livraison à rallonge, l&apos;expérience est frustrante
@@ -141,7 +141,7 @@ export default function AboutPage() {
 
               <Image
                 src="/images/about-mission.jpg"
-                alt="Atelier mécanique Auto Tchop"
+                alt="Atelier mécanique Tchop Auto"
                 width={600}
                 height={400}
                 className="rounded-2xl shadow-lg w-full h-auto"
@@ -296,7 +296,7 @@ export default function AboutPage() {
 
               <Image
                 src="/images/about-team.jpg"
-                alt="L'équipe Auto Tchop"
+                alt="L'équipe Tchop Auto"
                 width={600}
                 height={400}
                 className="rounded-2xl shadow-lg w-full h-auto"
@@ -320,7 +320,7 @@ export default function AboutPage() {
             </h2>
             <div className="space-y-4 text-foreground/80 leading-relaxed">
               <p>
-                Auto Tchop est le fruit d&apos;une équipe de développeurs et de
+                Tchop Auto est le fruit d&apos;une équipe de développeurs et de
                 passionnés d&apos;automobile qui ont voulu réinventer
                 l&apos;expérience d&apos;achat de pièces détachées en France.
               </p>
@@ -335,7 +335,7 @@ export default function AboutPage() {
               <p>
                 Que vous soyez mécanicien amateur, restaurateur de véhicules
                 anciens ou simple conducteur cherchant à entretenir sa voiture
-                sans se ruiner, Auto Tchop est fait pour vous.
+                sans se ruiner, Tchop Auto est fait pour vous.
               </p>
             </div>
           </div>

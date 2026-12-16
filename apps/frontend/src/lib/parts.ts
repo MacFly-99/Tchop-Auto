@@ -3,6 +3,7 @@ import { Part } from "@/types";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export interface PartFilters {
+  q?: string;
   brand_id?: string;
   category_id?: string;
   condition?: string;
@@ -15,7 +16,7 @@ export interface PartFilters {
 }
 
 export function normalizeFilters(
-  raw: Record<string, string | string[] | undefined>,
+  raw: Record<string, string | string[] | undefined>
 ): PartFilters {
   const get = (key: string): string | undefined => {
     const v = raw[key];
@@ -24,6 +25,7 @@ export function normalizeFilters(
     return undefined;
   };
   return {
+    q: get("q"),
     brand_id: get("brand_id"),
     category_id: get("category_id"),
     condition: get("condition"),
@@ -58,15 +60,10 @@ export async function getPartBySlug(slug: string): Promise<Part | null> {
   return res.json();
 }
 
-/**
- * Construit l'URL absolue d'une image servie par le backend.
- * NEXT_PUBLIC_API_URL = http://127.0.0.1:8000/api/v1
- * → on retire /api/v1 pour remonter à la racine du backend.
- */
 export function getUploadUrl(path: string): string {
   const base = (process.env.NEXT_PUBLIC_API_URL || "").replace(
     /\/api\/v1\/?$/,
-    "",
+    ""
   );
   return `${base}${path}`;
 }

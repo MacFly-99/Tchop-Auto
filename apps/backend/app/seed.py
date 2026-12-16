@@ -12,40 +12,40 @@ def seed_data():
         print("Vérification des utilisateurs...")
 
         # Super Admin
-        if not db.query(User).filter(User.email == "superadmin@auto-tchop.fr").first():
+        if not db.query(User).filter(User.email == "superadmin@tchop-auto.fr").first():
             superadmin = User(
-                email="superadmin@auto-tchop.fr",
+                email="superadmin@tchop-auto.fr",
                 hashed_password=get_password_hash("REDACTED"),
                 full_name="Super Admin",
                 role=UserRole.SUPER_ADMIN,
                 is_active=True,
             )
             db.add(superadmin)
-            print("Compte Super Admin créé (superadmin@auto-tchop.fr / REDACTED)")
+            print("Compte Super Admin créé (superadmin@tchop-auto.fr / REDACTED)")
 
         # Admin
-        if not db.query(User).filter(User.email == "admin@auto-tchop.fr").first():
+        if not db.query(User).filter(User.email == "admin@tchop-auto.fr").first():
             admin = User(
-                email="admin@auto-tchop.fr",
+                email="admin@tchop-auto.fr",
                 hashed_password=get_password_hash("REDACTED"),
                 full_name="Admin Test",
                 role=UserRole.ADMIN,
                 is_active=True,
             )
             db.add(admin)
-            print("Compte Admin créé (admin@auto-tchop.fr / REDACTED)")
+            print("Compte Admin créé (admin@tchop-auto.fr / REDACTED)")
 
         # User Standard
-        if not db.query(User).filter(User.email == "user@auto-tchop.fr").first():
+        if not db.query(User).filter(User.email == "user@tchop-auto.fr").first():
             user = User(
-                email="user@auto-tchop.fr",
+                email="user@tchop-auto.fr",
                 hashed_password=get_password_hash("REDACTED"),
                 full_name="Utilisateur Test",
                 role=UserRole.USER,
                 is_active=True,
             )
             db.add(user)
-            print("Compte User créé (user@auto-tchop.fr / REDACTED)")
+            print("Compte User créé (user@tchop-auto.fr / REDACTED)")
 
         db.commit()
 
