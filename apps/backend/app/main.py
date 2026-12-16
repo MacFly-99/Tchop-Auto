@@ -12,6 +12,7 @@ from app.api import (
     auth_router,
     brands_router,
     car_models_router,
+    cart_router,
     categories_router,
     parts_router,
     users_router,
@@ -33,11 +34,9 @@ async def custom_rate_limit_handler(request: Request, exc: Exception) -> Respons
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # --- Startup ---
     setup_logging()
     start_scheduler()
     yield
-    # --- Shutdown ---
     shutdown_scheduler()
 
 
@@ -101,6 +100,7 @@ app.include_router(brands_router, prefix=settings.API_V1_STR)
 app.include_router(categories_router, prefix=settings.API_V1_STR)
 app.include_router(car_models_router, prefix=settings.API_V1_STR)
 app.include_router(parts_router, prefix=settings.API_V1_STR)
+app.include_router(cart_router, prefix=settings.API_V1_STR)
 
 
 # --- Uploads statiques ---

@@ -21,7 +21,13 @@ import { User } from "@/types";
 import { logoutAction } from "@/lib/auth";
 import SearchModal from "@/components/SearchModal";
 
-export default function Navbar({ user }: { user: User | null }) {
+export default function Navbar({
+  user,
+  cartCount = 0,
+}: {
+  user: User | null;
+  cartCount?: number;
+}) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -41,6 +47,7 @@ export default function Navbar({ user }: { user: User | null }) {
   }, []);
 
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
+  const badgeText = cartCount > 99 ? "99+" : String(cartCount);
 
   const openSearch = () => {
     setIsMobileMenuOpen(false);
@@ -101,9 +108,15 @@ export default function Navbar({ user }: { user: User | null }) {
               </Link>
               <Link
                 href="/panier"
-                className="p-2 text-foreground/70 hover:text-primary hover:bg-background/80 rounded-md transition-colors"
+                className="relative p-2 text-foreground/70 hover:text-primary hover:bg-background/80 rounded-md transition-colors"
+                aria-label={`Panier (${cartCount} article${cartCount > 1 ? "s" : ""})`}
               >
                 <ShoppingCart className="w-5 h-5" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-black leading-none">
+                    {badgeText}
+                  </span>
+                )}
               </Link>
 
               <div className="h-6 w-px bg-border mx-3"></div>
@@ -305,10 +318,15 @@ export default function Navbar({ user }: { user: User | null }) {
                   </Link>
                   <Link
                     href="/panier"
-                    className="block px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
+                    className="flex items-center justify-between px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
-                    Panier
+                    <span>Panier</span>
+                    {cartCount > 0 && (
+                      <span className="min-w-5 h-5 px-1.5 flex items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-black">
+                        {badgeText}
+                      </span>
+                    )}
                   </Link>
                   <Link
                     href="/settings"

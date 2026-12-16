@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { ToastProvider } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/auth";
+import { fetchCartCount } from "@/lib/cart-actions";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({
@@ -13,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Tchop Auto | Pièces Auto",
+  title: "Tchop Auto | Pièces Auto Neuves et d'Occasion",
   description:
-    "La plateforme de référence pour l'achat et la vente de pièces détachées automobiles.",
+    "La plateforme française de référence pour l'achat et la vente de pièces détachées automobiles.",
 };
 
 export const viewport: Viewport = {
@@ -33,6 +34,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const user = await getCurrentUser();
+  const cartCount = user ? await fetchCartCount() : 0;
 
   return (
     <html
@@ -45,7 +47,7 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen flex flex-col bg-background`}
       >
         <ToastProvider>
-          <Navbar user={user} />
+          <Navbar user={user} cartCount={cartCount} />
           <main className="grow">{children}</main>
           <Footer />
         </ToastProvider>
