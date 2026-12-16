@@ -8,16 +8,29 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 export type LoginState = { error?: string } | null;
 
+/**
+ * Protection anti open-redirect : n'accepte qu'un chemin interne
+ * commençant par "/" et jamais "//" ou "\".
+ */
+function safeInternalPath(value: string | null): string {
+  if (!value) return "/";
+  if (!value.startsWith("/")) return "/";
+  if (value.startsWith("//")) return "/";
+  if (value.includes("\\")) return "/";
+  return value;
+}
+
 export async function loginAction(
   prevState: LoginState,
   formData: FormData,
 ): Promise<LoginState> {
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
-  // SÉCURITÉ : Honeypot (champ invisible pour les humains)
   const honeypot = formData.get("website") as string;
+  const redirectTo = safeInternalPath(
+    (formData.get("redirect") as string | null) ?? null,
+  );
 
-  // Si le honeypot est rempli, c'est un bot. On renvoie une fausse erreur générique.
   if (honeypot) {
     console.warn("BOT DETECTED via Honeypot");
     return { error: "Une erreur est survenue lors de la connexion." };
@@ -59,7 +72,7 @@ export async function loginAction(
     return { error: "Impossible de contacter le serveur." };
   }
 
-  redirect("/");
+  redirect(redirectTo);
 }
 
 export async function logoutAction() {
