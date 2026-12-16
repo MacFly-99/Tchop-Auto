@@ -11,6 +11,7 @@ from fastapi import (
 )
 from PIL import Image as PILImage
 from PIL import UnidentifiedImageError
+from sqlalchemy import or_
 from sqlalchemy.orm import Session, joinedload
 
 from app.api.deps import get_current_admin, get_current_user
@@ -24,10 +25,6 @@ from app.schemas import (
 )
 
 # --- DURCISSEMENT ANTI DECOMPRESSION BOMB ---
-# Pillow protège par défaut (~178M pixels). On durcit à 50M (≈ 7071×7071),
-# ce qui couvre largement toute photo normale (même 4K = 8M pixels) tout en
-# bloquant les images monstrueuses qui feraient exploser la RAM au décodage.
-# Ce réglage est global à Pillow, appliqué une fois au chargement du module.
 PILImage.MAX_IMAGE_PIXELS = 50_000_000
 
 
@@ -40,6 +37,11 @@ def _create_slug(text: str) -> str:
     text = text.lower()
     text = re.sub(r"[^a-z0-9]+", "-", text)
     return text.strip("-")
+
+
+def _escape_like(value: str) -> str:
+    """Échappe les wildcards SQL LIKE pour éviter des recherches inattendues."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _ensure_part_owner(part: Part, user: User) -> None:
@@ -67,6 +69,9 @@ def _base_part_query(db: Session):
 @router.get("/", response_model=List[PartResponse])
 def get_parts(
     db: Session = Depends(get_db),
+    q: Optional[str] = Query(
+        None, description="Recherche par mots-clés (titre + description)"
+    ),
     brand_id: Optional[int] = Query(None),
     category_id: Optional[int] = Query(None),
     condition: Optional[str] = Query(None),
@@ -83,6 +88,19 @@ def get_parts(
         Part.is_active == True,
         Part.deleted_at.is_(None),
     )
+
+    # Recherche multi-mots : chaque mot doit apparaître dans title OU description
+    if q:
+        for word in q.strip().split():
+            if not word:
+                continue
+            pattern = f"%{_escape_like(word)}%"
+            query = query.filter(
+                or_(
+                    Part.title.ilike(pattern, escape="\\"),
+                    Part.description.ilike(pattern, escape="\\"),
+                )
+            )
 
     if brand_id:
         query = query.join(Part.car_model).filter(CarModel.brand_id == brand_id)
@@ -265,7 +283,7 @@ def delete_part(
 
 
 # ==========================
-# IMAGES (upload / suppression)
+# IMAGES
 # ==========================
 
 @router.post(
@@ -307,19 +325,14 @@ async def upload_part_image(
             detail=f"Image trop volumineuse (max {settings.MAX_IMAGE_SIZE_BYTES // (1024 * 1024)} Mo).",
         )
 
-    # Validation réelle par Pillow (magic bytes + intégrité) puis ré-encodage WebP
-    # → supprime EXIF (GPS, appareil) : conformité RGPD
-    # → protection anti decompression bomb via PILImage.MAX_IMAGE_PIXELS
     try:
         img = PILImage.open(io.BytesIO(content))
         img.verify()
-        # verify() ferme le flux → on rouvre
         img = PILImage.open(io.BytesIO(content))
         if img.mode in ("RGBA", "LA", "P"):
             img = img.convert("RGB")
         img.thumbnail((1920, 1920), PILImage.Resampling.LANCZOS)
     except PILImage.DecompressionBombError:
-        # Image > 2 × MAX_IMAGE_PIXELS (donc > 100M pixels ici) → refus explicite
         raise HTTPException(
             400,
             detail="Image trop grande (résolution excessive).",

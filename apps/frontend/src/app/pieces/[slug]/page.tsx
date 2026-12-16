@@ -8,7 +8,7 @@ import PartGallery from "@/components/part/PartGallery";
 
 export const dynamic = "force-dynamic";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://auto-tchop.fr";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://tchop-auto.fr";
 
 const conditionLabels: Record<string, string> = {
   origine: "Origine",
@@ -31,7 +31,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const part = await getPartBySlug(slug);
-  if (!part) return { title: "Pièce introuvable | Auto Tchop" };
+  if (!part) return { title: "Pièce introuvable | Tchop Auto" };
 
   const brandName = part.car_model?.brand?.name || "";
   const modelName = part.car_model?.name || "";
@@ -45,14 +45,14 @@ export async function generateMetadata({
     : `${siteUrl}/og-image.jpg`;
 
   return {
-    title: `${title} | Auto Tchop`,
+    title: `${title} | Tchop Auto`,
     description,
     alternates: { canonical },
     openGraph: {
       type: "website",
       locale: "fr_FR",
       url: canonical,
-      siteName: "Auto Tchop",
+      siteName: "Tchop Auto",
       title,
       description,
       images: [{ url: imageUrl, width: 1200, height: 630, alt: part.title }],
@@ -91,7 +91,7 @@ export default async function PartDetailPage({
     description: part.description,
     sku: `part-${part.id}`,
     category: part.category.name,
-    brand: { "@type": "Brand", name: brandName || "Auto Tchop" },
+    brand: { "@type": "Brand", name: brandName || "Tchop Auto" },
     image: imageUrls,
     offers: {
       "@type": "Offer",
@@ -105,7 +105,7 @@ export default async function PartDetailPage({
       itemCondition:
         conditionSchemaMap[part.condition] ||
         "https://schema.org/UsedCondition",
-      seller: { "@type": "Organization", name: "Auto Tchop" },
+      seller: { "@type": "Organization", name: "Tchop Auto" },
     },
   };
 

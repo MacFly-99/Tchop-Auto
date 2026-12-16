@@ -153,7 +153,7 @@ export default function Footer() {
 
         {/* Barre inférieure (Copyright) */}
         <div className="border-t border-white/10 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm text-white/50">
-          <p>© {new Date().getFullYear()} Auto Tchop — Tous droits réservés.</p>
+          <p>© {new Date().getFullYear()} Tchop Auto — Tous droits réservés.</p>
           <p className="flex items-center gap-1">
             Conçu avec soin et précision pour les passionnés d&apos;automobile.
           </p>
