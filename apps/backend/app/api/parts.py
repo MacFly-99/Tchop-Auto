@@ -18,11 +18,12 @@ from app.api.deps import get_current_admin, get_current_user
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.limiter import limiter
-from app.models import CarModel, Category, Part, PartImage, User
+from app.models import CarModel, Category, Part, PartImage, Region, User, UserRole
 from app.schemas import (
     PartAdminResponse, PartCreate, PartImageResponse,
     PartResponse, PartUpdate,
 )
+from app.services.region_matching import get_matching_region_values
 
 # --- DURCISSEMENT ANTI DECOMPRESSION BOMB ---
 PILImage.MAX_IMAGE_PIXELS = 50_000_000
@@ -40,12 +41,10 @@ def _create_slug(text: str) -> str:
 
 
 def _escape_like(value: str) -> str:
-    """Échappe les wildcards SQL LIKE pour éviter des recherches inattendues."""
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
 def _ensure_part_owner(part: Part, user: User) -> None:
-    """Règle métier absolue : seul le propriétaire peut agir sur sa pièce."""
     if part.seller_id != user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -54,7 +53,6 @@ def _ensure_part_owner(part: Part, user: User) -> None:
 
 
 def _base_part_query(db: Session):
-    """Query de base avec toutes les relations pré-chargées."""
     return db.query(Part).options(
         joinedload(Part.category),
         joinedload(Part.car_model).joinedload(CarModel.brand),
@@ -89,7 +87,6 @@ def get_parts(
         Part.deleted_at.is_(None),
     )
 
-    # Recherche multi-mots : chaque mot doit apparaître dans title OU description
     if q:
         for word in q.strip().split():
             if not word:
@@ -134,7 +131,6 @@ def get_my_parts(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Mes annonces (actives + en pause, hors supprimées)."""
     return (
         _base_part_query(db)
         .filter(
@@ -150,24 +146,45 @@ def get_my_parts(
 def get_all_parts_admin(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin),
+    region_id: Optional[int] = Query(
+        None, description="Filtre région (Super Admin uniquement)"
+    ),
 ):
-    """Vue admin : toutes les annonces, y compris supprimées (audit)."""
-    return (
-        db.query(Part)
-        .options(
-            joinedload(Part.category),
-            joinedload(Part.car_model).joinedload(CarModel.brand),
-            joinedload(Part.images),
-            joinedload(Part.seller),
-        )
-        .order_by(Part.created_at.desc())
-        .all()
+    """
+    Vue admin : toutes les annonces (y compris supprimées pour audit).
+    - **Admin secteur** : restreint à sa région (scope forcé).
+    - **Super Admin** : toutes les régions, avec filtre optionnel `?region_id=`.
+    """
+    query = db.query(Part).options(
+        joinedload(Part.category),
+        joinedload(Part.car_model).joinedload(CarModel.brand),
+        joinedload(Part.images),
+        joinedload(Part.seller),
     )
+
+    effective_region_id: Optional[int] = None
+    if current_user.role == UserRole.ADMIN:
+        if current_user.admin_region_id is None:
+            return []
+        effective_region_id = current_user.admin_region_id
+    elif region_id is not None:
+        effective_region_id = region_id
+
+    if effective_region_id is not None:
+        region = db.query(Region).filter(Region.id == effective_region_id).first()
+        if not region:
+            return []
+        matching_values = get_matching_region_values(db, region.name)
+        if matching_values:
+            query = query.filter(Part.region.in_(matching_values))
+        else:
+            query = query.filter(Part.id == -1)  # aucun match → 0 résultat
+
+    return query.order_by(Part.created_at.desc()).all()
 
 
 @router.get("/slug/{slug}", response_model=PartResponse)
 def get_part_by_slug(slug: str, db: Session = Depends(get_db)):
-    """Route SEO : récupère une pièce via son slug (URL propre)."""
     part = (
         _base_part_query(db)
         .filter(
@@ -334,8 +351,7 @@ async def upload_part_image(
         img.thumbnail((1920, 1920), PILImage.Resampling.LANCZOS)
     except PILImage.DecompressionBombError:
         raise HTTPException(
-            400,
-            detail="Image trop grande (résolution excessive).",
+            400, detail="Image trop grande (résolution excessive)."
         )
     except UnidentifiedImageError:
         raise HTTPException(400, detail="Fichier image invalide.")

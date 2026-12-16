@@ -1,4 +1,3 @@
-import unicodedata
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 from typing import Optional, List
@@ -7,6 +6,10 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models import Category, Part, Region, User
+from app.services.region_matching import (
+    get_matching_region_values,
+    normalize_region_name,
+)
 
 PARIS_TZ = ZoneInfo("Europe/Paris")
 
@@ -52,39 +55,14 @@ def last_month_bounds() -> tuple[datetime, datetime]:
 
 
 # ============================================================
-# Normalisation région (accents + casse)
+# Filtre région
 # ============================================================
 
-def _normalize_region(name: str) -> str:
-    """Supprime accents + lowercase pour comparaison robuste."""
-    n = unicodedata.normalize("NFKD", name)
-    return "".join(c for c in n if not unicodedata.combining(c)).lower().strip()
-
-
-def _region_values(db: Session, region_name: str) -> List[str]:
-    """
-    Retourne les valeurs distinctes de Part.region en base qui matchent
-    region_name (insensible aux accents et à la casse).
-    """
-    target = _normalize_region(region_name)
-    rows = db.query(Part.region).distinct().all()
-    return [
-        v[0] for v in rows if v[0] and _normalize_region(v[0]) == target
-    ]
-
-
 def _apply_region_filter(q, region_filter_values: Optional[List[str]]):
-    """
-    Applique le filtre région sur une query.
-
-    - region_filter_values is None  → pas de filtre (toutes régions)
-    - region_filter_values == []    → région sans aucune pièce, force 0 résultat
-    - region_filter_values == [...] → filtre sur ces valeurs exactes
-    """
     if region_filter_values is None:
         return q
     if not region_filter_values:
-        return q.filter(Part.id == -1)  # impossible → 0 résultat
+        return q.filter(Part.id == -1)  # aucun match → 0 résultat
     return q.filter(Part.region.in_(region_filter_values))
 
 
@@ -176,12 +154,10 @@ def _category_breakdown(
 
 
 def _top_regions(db: Session, limit: int = 5) -> list[dict]:
-    """
-    Top N régions par nombre de pièces.
-    Agrégation par nom normalisé pour gérer les variantes de casse/accents.
-    """
     valid_regions = db.query(Region).all()
-    valid_by_norm = {_normalize_region(r.name): r.name for r in valid_regions}
+    valid_by_norm = {
+        normalize_region_name(r.name): r.name for r in valid_regions
+    }
 
     rows = (
         db.query(Part.region, func.count(Part.id))
@@ -194,7 +170,7 @@ def _top_regions(db: Session, limit: int = 5) -> list[dict]:
     for region_value, cnt in rows:
         if not region_value:
             continue
-        norm = _normalize_region(region_value)
+        norm = normalize_region_name(region_value)
         canonical = valid_by_norm.get(norm)
         if canonical:
             counts_by_canonical[canonical] = (
@@ -208,7 +184,6 @@ def _top_regions(db: Session, limit: int = 5) -> list[dict]:
 
 
 def _region_coverage(db: Session) -> list[dict]:
-    """Les 13 régions avec admin assigné + compteur pièces actives."""
     regions = db.query(Region).order_by(Region.name.asc()).all()
 
     admins = (
@@ -234,9 +209,9 @@ def _region_coverage(db: Session) -> list[dict]:
     for rv, cnt in parts_raw:
         if not rv:
             continue
-        counts_by_norm[_normalize_region(rv)] = counts_by_norm.get(
-            _normalize_region(rv), 0
-        ) + int(cnt)
+        counts_by_norm[normalize_region_name(rv)] = (
+            counts_by_norm.get(normalize_region_name(rv), 0) + int(cnt)
+        )
 
     result = []
     for r in regions:
@@ -254,7 +229,9 @@ def _region_coverage(db: Session) -> list[dict]:
                     if admin
                     else None
                 ),
-                "parts_count": counts_by_norm.get(_normalize_region(r.name), 0),
+                "parts_count": counts_by_norm.get(
+                    normalize_region_name(r.name), 0
+                ),
             }
         )
     return result
@@ -294,7 +271,7 @@ def _period_block(
 
 
 def compute_sector_stats(db: Session, region: Region) -> dict:
-    region_filter_values = _region_values(db, region.name)
+    region_filter_values = get_matching_region_values(db, region.name)
 
     now_naive_utc = _naive_utc(datetime.now(timezone.utc))
     h24_start = rolling_24h_start()
