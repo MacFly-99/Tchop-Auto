@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import SettingsClient from "./SettingsClient";
 
 export const metadata = {
-  title: "Paramètres | Auto Tchop",
+  title: "Paramètres | Tchop Auto",
   robots: { index: false, follow: false },
 };
 

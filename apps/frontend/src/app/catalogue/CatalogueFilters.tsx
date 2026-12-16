@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Brand, Category } from "@/types";
 import { PartFilters } from "@/lib/parts";
-import { Filter, RotateCcw } from "lucide-react";
+import { Filter, RotateCcw, Search } from "lucide-react";
 
 const inputClass =
   "w-full px-3 py-2 bg-background border border-border rounded-lg text-sm focus:ring-2 focus:ring-primary outline-none";
@@ -19,6 +19,7 @@ export default function CatalogueFilters({
   currentFilters: PartFilters;
 }) {
   const router = useRouter();
+  const [q, setQ] = useState(currentFilters.q || "");
   const [brandId, setBrandId] = useState(currentFilters.brand_id || "");
   const [categoryId, setCategoryId] = useState(
     currentFilters.category_id || "",
@@ -34,6 +35,7 @@ export default function CatalogueFilters({
   const apply = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
+    if (q.trim()) params.set("q", q.trim());
     if (brandId) params.set("brand_id", brandId);
     if (categoryId) params.set("category_id", categoryId);
     if (condition) params.set("condition", condition);
@@ -48,6 +50,7 @@ export default function CatalogueFilters({
   };
 
   const reset = () => {
+    setQ("");
     setBrandId("");
     setCategoryId("");
     setCondition("");
@@ -76,6 +79,27 @@ export default function CatalogueFilters({
         >
           <RotateCcw className="w-3 h-3" /> Réinitialiser
         </button>
+      </div>
+
+      {/* Recherche par mots-clés */}
+      <div>
+        <label
+          htmlFor="f-q"
+          className="block text-xs font-bold uppercase tracking-wider text-foreground/70 mb-1"
+        >
+          Recherche
+        </label>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/40" />
+          <input
+            id="f-q"
+            type="text"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            className={`${inputClass} pl-9`}
+            placeholder="Plaquette, phare..."
+          />
+        </div>
       </div>
 
       <div>

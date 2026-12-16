@@ -9,7 +9,7 @@ import CatalogueFilters from "./CatalogueFilters";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Catalogue de pièces auto neuves et d'occasion | Auto Tchop",
+  title: "Catalogue de pièces auto neuves et d'occasion | Tchop Auto",
   description:
     "Parcourez des milliers de pièces détachées auto neuves et d'occasion. Filtrez par marque, catégorie, état, prix et localisation partout en France.",
   alternates: { canonical: "/catalogue" },
@@ -17,8 +17,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "fr_FR",
     url: "/catalogue",
-    siteName: "Auto Tchop",
-    title: "Catalogue de pièces auto | Auto Tchop",
+    siteName: "Tchop Auto",
+    title: "Catalogue de pièces auto | Tchop Auto",
     description:
       "Trouvez la pièce qu'il vous faut parmi des milliers de références.",
   },
