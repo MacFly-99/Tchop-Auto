@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import SettingsClient from "./SettingsClient";
 
 export const metadata = {
-  title: "Paramètres | Car Palace",
+  title: "Paramètres | Auto Tchop",
   robots: { index: false, follow: false },
 };
 
