@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import UsersManager from "./UsersManager";
 
 export const metadata = {
-  title: "Utilisateurs | Admin Car Palace",
+  title: "Utilisateurs | Admin Auto Tchop",
   robots: { index: false, follow: false },
 };
 

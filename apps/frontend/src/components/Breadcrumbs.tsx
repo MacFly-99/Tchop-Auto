@@ -15,7 +15,7 @@ export default function Breadcrumbs({ items }: BreadcrumbsProps) {
     { label: "Accueil", href: "/" },
     ...items,
   ];
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://car-palace.fr";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://auto-tchop.fr";
 
   const jsonLd = {
     "@context": "https://schema.org",

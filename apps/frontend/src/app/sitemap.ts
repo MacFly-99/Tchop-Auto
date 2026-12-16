@@ -4,7 +4,7 @@ import { getParts } from "@/lib/parts";
 export const revalidate = 3600; // régénère le sitemap toutes les heures
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://car-palace.fr";
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://auto-tchop.fr";
 
   const staticEntries: MetadataRoute.Sitemap = [
     {
