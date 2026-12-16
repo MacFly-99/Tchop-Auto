@@ -19,7 +19,7 @@ export default function LoginPage() {
             Connexion
           </h2>
           <p className="mt-2 text-sm text-foreground/60">
-            Accédez à votre espace Car Palace
+            Accédez à votre espace Auto Tchop
           </p>
         </div>
 
@@ -60,7 +60,7 @@ export default function LoginPage() {
                   type="email"
                   required
                   className="w-full pl-10 pr-4 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary focus:border-primary outline-none transition-all text-foreground"
-                  placeholder="admin@car-palace.fr"
+                  placeholder="admin@auto-tchop.fr"
                 />
               </div>
             </div>

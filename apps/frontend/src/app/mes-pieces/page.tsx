@@ -9,7 +9,7 @@ import MyPartsClient from "./MyPartsClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Mes pièces | Car Palace",
+  title: "Mes pièces | Auto Tchop",
   robots: { index: false, follow: false },
 };
 

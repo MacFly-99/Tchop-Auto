@@ -45,7 +45,7 @@ app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
-    description="API de la plateforme e-commerce Car Palace",
+    description="API de la plateforme e-commerce Auto Tchop",
     lifespan=lifespan,
 )
 

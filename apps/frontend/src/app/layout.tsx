@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Car Palace | Pièces Auto",
+  title: "Auto Tchop | Pièces Auto",
   description:
     "La plateforme de référence pour l'achat et la vente de pièces détachées automobiles.",
 };
