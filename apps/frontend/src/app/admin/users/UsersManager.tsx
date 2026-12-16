@@ -1,15 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { User, UserRole } from "@/types";
+import Link from "next/link";
+import { User, UserRole, Region } from "@/types";
 import { updateUserRole } from "@/lib/users";
-import { Plus, Trash2, Edit } from "lucide-react";
+import { Plus, Trash2, Edit, KeyRound, X as XIcon, Info } from "lucide-react";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { useToast } from "@/components/ui/Toast";
 import UserDetailsModal from "@/components/user/UserDetailsModal";
 import CreateUserModal from "@/components/user/CreateUserModal";
 import EditUserModal from "@/components/user/EditUserModal";
-import DeleteConfirmModal from "@/components/user/DeleteUserModal";
+import DeleteUserModal from "@/components/user/DeleteUserModal";
+import ResetPasswordModal from "@/components/user/ResetPasswordModal";
 
 const ROLE_HIERARCHY: Record<UserRole, number> = {
   user: 1,
@@ -20,15 +22,25 @@ const ROLE_HIERARCHY: Record<UserRole, number> = {
 export default function UsersManager({
   users,
   currentUser,
+  regionFilter = null,
 }: {
   users: User[];
   currentUser: User;
+  regionFilter?: Region | null;
 }) {
   const toast = useToast();
   const [detailsUser, setDetailsUser] = useState<User | null>(null);
   const [editUser, setEditUser] = useState<User | null>(null);
+  const [resetPasswordTarget, setResetPasswordTarget] = useState<User | null>(
+    null,
+  );
   const [deleteTarget, setDeleteTarget] = useState<User | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+  const isSuperAdmin = currentUser.role === "super_admin";
+  const isClassicAdmin = currentUser.role === "admin";
+  const adminRegionName =
+    currentUser.admin_region?.name ?? currentUser.region?.name ?? null;
 
   const handleRoleChange = async (userId: number, role: UserRole) => {
     const res = await updateUserRole(userId, role);
@@ -51,8 +63,23 @@ export default function UsersManager({
             Gestion des Utilisateurs
           </h1>
           <p className="text-foreground/60 mt-1">
-            Gérez les accès et les rôles de la plateforme.
+            {isClassicAdmin
+              ? adminRegionName
+                ? `Utilisateurs de votre région : ${adminRegionName}.`
+                : "Aucune région assignée à votre compte."
+              : regionFilter
+                ? `Utilisateurs filtrés sur la région : ${regionFilter.name}.`
+                : "Gérez les accès et les rôles de la plateforme."}
           </p>
+          {isSuperAdmin && regionFilter && (
+            <Link
+              href="/admin/users"
+              className="inline-flex items-center gap-1.5 mt-2 text-xs font-bold text-secondary hover:underline"
+            >
+              <XIcon className="w-3.5 h-3.5" /> Retirer le filtre (voir toutes
+              les régions)
+            </Link>
+          )}
         </div>
         <button
           onClick={() => setIsCreateOpen(true)}
@@ -62,6 +89,16 @@ export default function UsersManager({
         </button>
       </div>
 
+      {isClassicAdmin && !adminRegionName && (
+        <div className="mb-4 p-3 rounded-lg bg-warning/10 border border-warning/30 text-warning text-sm flex gap-2">
+          <Info className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>
+            Aucune région n&apos;est assignée à votre compte admin : vous ne
+            pouvez gérer aucun utilisateur. Contactez le Super Admin.
+          </span>
+        </div>
+      )}
+
       <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
@@ -69,6 +106,7 @@ export default function UsersManager({
               <tr>
                 <th className="px-6 py-4">Utilisateur</th>
                 <th className="px-6 py-4">Rôle</th>
+                <th className="px-6 py-4">Région</th>
                 <th className="px-6 py-4">Statut</th>
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
@@ -78,19 +116,27 @@ export default function UsersManager({
                 const isSelf = u.id === currentUser.id;
                 const isTargetSuperAdmin = u.role === "super_admin";
 
-                const canEdit = isTargetSuperAdmin
-                  ? isSelf
-                  : ROLE_HIERARCHY[currentUser.role] > ROLE_HIERARCHY[u.role];
+                // Super Admin uniquement : modifier le profil
+                const canEdit =
+                  isSuperAdmin &&
+                  (isTargetSuperAdmin
+                    ? isSelf
+                    : ROLE_HIERARCHY[currentUser.role] >
+                      ROLE_HIERARCHY[u.role]);
+
+                // Admin classique : réinitialiser le mot de passe des "user"
+                // de sa région uniquement (pas admin, pas super_admin, pas soi-même)
+                const canResetPassword =
+                  isClassicAdmin &&
+                  !isSelf &&
+                  !isTargetSuperAdmin &&
+                  ROLE_HIERARCHY[currentUser.role] > ROLE_HIERARCHY[u.role];
 
                 const canChangeRole =
-                  currentUser.role === "super_admin" &&
-                  !isSelf &&
-                  !isTargetSuperAdmin;
+                  isSuperAdmin && !isSelf && !isTargetSuperAdmin;
 
                 const canDelete =
-                  !isTargetSuperAdmin &&
-                  u.is_active &&
-                  ROLE_HIERARCHY[currentUser.role] > ROLE_HIERARCHY[u.role];
+                  isSuperAdmin && !isTargetSuperAdmin && u.is_active && !isSelf;
 
                 return (
                   <tr
@@ -116,6 +162,9 @@ export default function UsersManager({
                       >
                         {u.role}
                       </span>
+                    </td>
+                    <td className="px-6 py-4 text-foreground/70 text-xs">
+                      {u.region?.name ?? "—"}
                     </td>
                     <td className="px-6 py-4">
                       {u.is_active ? (
@@ -154,6 +203,16 @@ export default function UsersManager({
                             aria-label={`Modifier ${u.email}`}
                           >
                             <Edit className="w-4 h-4" />
+                          </button>
+                        )}
+                        {canResetPassword && (
+                          <button
+                            onClick={() => setResetPasswordTarget(u)}
+                            className="p-2 text-warning hover:bg-warning/10 rounded-lg transition-colors"
+                            title="Réinitialiser le mot de passe"
+                            aria-label={`Réinitialiser le mot de passe de ${u.email}`}
+                          >
+                            <KeyRound className="w-4 h-4" />
                           </button>
                         )}
                         {canDelete && (
@@ -195,8 +254,14 @@ export default function UsersManager({
           onClose={() => setEditUser(null)}
         />
       )}
+      {resetPasswordTarget && (
+        <ResetPasswordModal
+          user={resetPasswordTarget}
+          onClose={() => setResetPasswordTarget(null)}
+        />
+      )}
       {deleteTarget && (
-        <DeleteConfirmModal
+        <DeleteUserModal
           user={deleteTarget}
           onClose={() => setDeleteTarget(null)}
         />

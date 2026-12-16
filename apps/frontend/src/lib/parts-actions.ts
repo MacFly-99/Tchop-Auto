@@ -53,9 +53,12 @@ export async function fetchMyParts(): Promise<Part[]> {
   return res.json();
 }
 
-export async function fetchAllPartsAdmin(): Promise<PartAdmin[]> {
+export async function fetchAllPartsAdmin(
+  regionId?: number,
+): Promise<PartAdmin[]> {
   const headers = await getAuthHeader();
-  const res = await fetch(`${API_URL}/parts/admin/all`, {
+  const qs = regionId ? `?region_id=${regionId}` : "";
+  const res = await fetch(`${API_URL}/parts/admin/all${qs}`, {
     headers,
     cache: "no-store",
   });
