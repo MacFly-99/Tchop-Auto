@@ -13,9 +13,13 @@ async function getAuthHeader() {
   return { Authorization: `Bearer ${token}` };
 }
 
-export async function fetchUsers(): Promise<User[]> {
+export async function fetchUsers(regionId?: number): Promise<User[]> {
   const headers = await getAuthHeader();
-  const res = await fetch(`${API_URL}/users`, { headers, cache: "no-store" });
+  const qs = regionId ? `?region_id=${regionId}` : "";
+  const res = await fetch(`${API_URL}/users${qs}`, {
+    headers,
+    cache: "no-store",
+  });
   if (!res.ok)
     throw new Error("Erreur lors de la récupération des utilisateurs");
   return res.json();
@@ -26,6 +30,7 @@ export async function createUser(data: {
   full_name?: string;
   password: string;
   role: UserRole;
+  region_id?: number;
 }): Promise<{ error?: string; user?: User }> {
   const headers = await getAuthHeader();
   const res = await fetch(`${API_URL}/users`, {
@@ -124,6 +129,7 @@ export async function updateMyProfile(data: {
   postal_code?: string;
   city?: string;
   country?: string;
+  region_id?: number;
 }): Promise<{ error?: string }> {
   const headers = await getAuthHeader();
   const res = await fetch(`${API_URL}/users/me`, {

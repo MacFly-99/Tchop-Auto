@@ -6,6 +6,13 @@ export type ConditionEnum =
   | "occasion"
   | "reconditionne";
 
+export interface Region {
+  id: number;
+  name: string;
+  slug: string;
+  code: string;
+}
+
 export interface User {
   id: number;
   email: string;
@@ -14,6 +21,8 @@ export interface User {
   postal_code: string | null;
   city: string | null;
   country: string | null;
+  region?: Region | null;
+  admin_region?: Region | null;
   role: UserRole;
   is_active: boolean;
   created_at: string;
@@ -92,4 +101,70 @@ export interface CartResponse {
   items: CartItem[];
   total_items: number;
   total_amount: number;
+}
+
+// ============================================================
+// Stats
+// ============================================================
+
+export interface PeriodStats {
+  start: string;
+  end: string;
+  new_users: number;
+  new_parts: number;
+  transactions_count: number | null;
+}
+
+export interface ConditionBreakdownItem {
+  condition: string;
+  count: number;
+}
+
+export interface CategoryBreakdownItem {
+  category_id: number;
+  category_name: string;
+  count: number;
+}
+
+export interface RegionCountItem {
+  region_name: string;
+  count: number;
+}
+
+export interface CoverageAdminBrief {
+  id: number;
+  full_name: string | null;
+  email: string;
+}
+
+export interface RegionCoverageItem {
+  region_id: number;
+  region_name: string;
+  admin: CoverageAdminBrief | null;
+  parts_count: number;
+}
+
+export interface StatsSectorResponse {
+  region: Region;
+  total_users: number;
+  total_parts: number;
+  transactions_count: number | null;
+  last_24h: PeriodStats;
+  last_week: PeriodStats;
+  last_month: PeriodStats;
+  by_condition: ConditionBreakdownItem[];
+  by_category: CategoryBreakdownItem[];
+}
+
+export interface StatsGlobalResponse {
+  total_users: number;
+  total_parts: number;
+  transactions_count: number | null;
+  last_24h: PeriodStats;
+  last_week: PeriodStats;
+  last_month: PeriodStats;
+  by_condition: ConditionBreakdownItem[];
+  by_category: CategoryBreakdownItem[];
+  top_regions: RegionCountItem[];
+  region_coverage: RegionCoverageItem[];
 }
