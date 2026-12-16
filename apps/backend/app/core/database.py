@@ -1,27 +1,34 @@
-from sqlalchemy import create_engine
+from sqlalchemy import MetaData, create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.core.config import settings
 
-# On récupère l'URL depuis les variables d'environnement
 SQLALCHEMY_DATABASE_URL = settings.DATABASE_URL
-
-# Préparation des arguments de connexion (spécifique à SQLite)
-# Si on passe sur PostgreSQL, connect_args sera vide {}
-connect_args = {"check_same_thread": False} if SQLALCHEMY_DATABASE_URL.startswith("sqlite") else {}
-
-# Création du moteur de base de données
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, 
-    connect_args=connect_args
+connect_args = (
+    {"check_same_thread": False}
+    if SQLALCHEMY_DATABASE_URL.startswith("sqlite")
+    else {}
 )
 
-# SessionLocal sera utilisé pour créer des sessions de BDD
+engine = create_engine(SQLALCHEMY_DATABASE_URL, connect_args=connect_args)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Base sera hérité par tous nos modèles
-Base = declarative_base()
+# Naming convention Alembic/SQLAlchemy :
+# - Toute nouvelle contrainte/index créé dans une future migration sera
+#   nommé selon ce pattern.
+# - N'affecte PAS les contraintes déjà présentes en base de données,
+#   uniquement les futures opérations (autogenerate).
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
 
-# Dépendance FastAPI pour obtenir une session de BDD par requête
+metadata = MetaData(naming_convention=NAMING_CONVENTION)
+Base = declarative_base(metadata=metadata)
+
+
 def get_db():
     db = SessionLocal()
     try:
