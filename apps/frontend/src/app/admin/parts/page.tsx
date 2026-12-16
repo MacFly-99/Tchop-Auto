@@ -9,7 +9,7 @@ import AdminPartsClient from "./AdminPartsClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Gestion des pièces | Admin Car Palace",
+  title: "Gestion des pièces | Admin Auto Tchop",
   robots: { index: false, follow: false },
 };
 

@@ -53,9 +53,9 @@ export default function Navbar({ user }: { user: User | null }) {
                 <Car className="w-5 h-5 text-white" />
               </div>
               <span className="font-black text-xl tracking-tight uppercase italic text-foreground">
-                Car{" "}
+                Auto{" "}
                 <span className="text-transparent bg-clip-text bg-linear-to-r from-orange-500 to-red-600">
-                  Palace
+                  Tchop
                 </span>
               </span>
             </Link>

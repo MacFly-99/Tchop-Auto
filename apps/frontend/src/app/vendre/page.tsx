@@ -8,7 +8,7 @@ import SellFormClient from "./SellFormClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Vendre une pièce | Car Palace",
+  title: "Vendre une pièce | Auto Tchop",
   description:
     "Publiez une annonce pour vendre votre pièce auto en quelques secondes.",
   robots: { index: false, follow: false },

@@ -8,7 +8,7 @@ import PartGallery from "@/components/part/PartGallery";
 
 export const dynamic = "force-dynamic";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://car-palace.fr";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://auto-tchop.fr";
 
 const conditionLabels: Record<string, string> = {
   origine: "Origine",
@@ -31,7 +31,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const part = await getPartBySlug(slug);
-  if (!part) return { title: "Pièce introuvable | Car Palace" };
+  if (!part) return { title: "Pièce introuvable | Auto Tchop" };
 
   const brandName = part.car_model?.brand?.name || "";
   const modelName = part.car_model?.name || "";
@@ -45,14 +45,14 @@ export async function generateMetadata({
     : `${siteUrl}/og-image.jpg`;
 
   return {
-    title: `${title} | Car Palace`,
+    title: `${title} | Auto Tchop`,
     description,
     alternates: { canonical },
     openGraph: {
       type: "website",
       locale: "fr_FR",
       url: canonical,
-      siteName: "Car Palace",
+      siteName: "Auto Tchop",
       title,
       description,
       images: [{ url: imageUrl, width: 1200, height: 630, alt: part.title }],
@@ -91,7 +91,7 @@ export default async function PartDetailPage({
     description: part.description,
     sku: `part-${part.id}`,
     category: part.category.name,
-    brand: { "@type": "Brand", name: brandName || "Car Palace" },
+    brand: { "@type": "Brand", name: brandName || "Auto Tchop" },
     image: imageUrls,
     offers: {
       "@type": "Offer",
@@ -105,7 +105,7 @@ export default async function PartDetailPage({
       itemCondition:
         conditionSchemaMap[part.condition] ||
         "https://schema.org/UsedCondition",
-      seller: { "@type": "Organization", name: "Car Palace" },
+      seller: { "@type": "Organization", name: "Auto Tchop" },
     },
   };
 
