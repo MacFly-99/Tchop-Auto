@@ -79,3 +79,17 @@ export interface PartAdmin extends Part {
   deleted_at: string | null;
   seller: SellerSummary | null;
 }
+
+export interface CartItem {
+  id: number;
+  quantity: number;
+  unit_price: number;
+  subtotal: number;
+  part: Part;
+}
+
+export interface CartResponse {
+  items: CartItem[];
+  total_items: number;
+  total_amount: number;
+}
