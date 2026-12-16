@@ -6,7 +6,7 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import PurgeCard from "./PurgeCard";
 
 export const metadata = {
-  title: "Espace Admin | Auto Tchop",
+  title: "Espace Admin | Tchop Auto",
   robots: { index: false, follow: false },
 };
 
@@ -24,7 +24,7 @@ export default async function AdminHubPage() {
         <Shield className="w-8 h-8 text-secondary" /> Espace Admin
       </h1>
       <p className="text-foreground/60 mt-2">
-        Pilotez la plateforme Auto Tchop.
+        Pilotez la plateforme Tchop Auto.
       </p>
 
       <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
