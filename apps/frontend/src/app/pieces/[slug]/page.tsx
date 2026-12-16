@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, Calendar, MapPin, Package } from "lucide-react";
+import { Calendar, MapPin, Package } from "lucide-react";
 import { getPartBySlug, getUploadUrl } from "@/lib/parts";
+import { getCurrentUser } from "@/lib/auth";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import PartGallery from "@/components/part/PartGallery";
+import PartActions from "@/components/part/PartActions";
 
 export const dynamic = "force-dynamic";
 
@@ -74,6 +75,8 @@ export default async function PartDetailPage({
   const { slug } = await params;
   const part = await getPartBySlug(slug);
   if (!part) notFound();
+
+  const user = await getCurrentUser();
 
   const brandName = part.car_model?.brand?.name || "";
   const modelName = part.car_model?.name || "";
@@ -178,21 +181,13 @@ export default async function PartDetailPage({
             {part.description}
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              disabled
-              className="flex-1 bg-linear-to-r from-orange-500 to-red-600 text-white px-6 py-3 rounded-lg font-bold shadow-md shadow-orange-500/20 opacity-60 cursor-not-allowed"
-              title="Messagerie bientôt disponible"
-              type="button"
-            >
-              Contacter le vendeur
-            </button>
-            <Link
-              href="/catalogue"
-              className="flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-card border-2 border-foreground/30 text-foreground font-bold hover:border-foreground/60 hover:shadow-md transition-all shadow-sm"
-            >
-              <ArrowLeft className="w-4 h-4" /> Retour au catalogue
-            </Link>
+          <div className="mt-8">
+            <PartActions
+              partId={part.id}
+              slug={part.slug}
+              stock={part.stock}
+              isAuthenticated={!!user}
+            />
           </div>
         </div>
       </div>
