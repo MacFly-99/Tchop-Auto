@@ -2,8 +2,16 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Edit, Trash2, ExternalLink, ShieldAlert, Package } from "lucide-react";
-import { Brand, Category, CarModel, PartAdmin, User } from "@/types";
+import {
+  Edit,
+  Trash2,
+  ExternalLink,
+  ShieldAlert,
+  Package,
+  X as XIcon,
+  Info,
+} from "lucide-react";
+import { Brand, Category, CarModel, PartAdmin, Region, User } from "@/types";
 import PartDetailsModal from "@/components/part/PartDetailsModal";
 import EditPartModal from "@/components/part/EditPartModal";
 import DeletePartModal from "@/components/part/DeletePartModal";
@@ -27,16 +35,23 @@ export default function AdminPartsClient({
   brands,
   categories,
   carModels,
+  regionFilter = null,
 }: {
   parts: PartAdmin[];
   currentUser: User;
   brands: Brand[];
   categories: Category[];
   carModels: CarModel[];
+  regionFilter?: Region | null;
 }) {
   const [detailsPart, setDetailsPart] = useState<PartAdmin | null>(null);
   const [editPart, setEditPart] = useState<PartAdmin | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<PartAdmin | null>(null);
+
+  const isSuperAdmin = currentUser.role === "super_admin";
+  const isClassicAdmin = currentUser.role === "admin";
+  const adminRegionName =
+    currentUser.admin_region?.name ?? currentUser.region?.name ?? null;
 
   const totalCount = parts.length;
   const activeCount = parts.filter((p) => p.is_active && !p.deleted_at).length;
@@ -50,10 +65,34 @@ export default function AdminPartsClient({
           <Package className="w-8 h-8 text-secondary" /> Gestion des pièces
         </h1>
         <p className="text-foreground/60 mt-2">
-          Consultez toutes les annonces de la plateforme. Vous ne pouvez agir
-          que sur vos propres annonces.
+          {isClassicAdmin
+            ? adminRegionName
+              ? `Annonces de votre région : ${adminRegionName}. Vous ne pouvez agir que sur vos propres annonces.`
+              : "Aucune région assignée à votre compte admin."
+            : regionFilter
+              ? `Annonces filtrées sur la région : ${regionFilter.name}. Vous ne pouvez agir que sur vos propres annonces.`
+              : "Consultez toutes les annonces de la plateforme. Vous ne pouvez agir que sur vos propres annonces."}
         </p>
+        {isSuperAdmin && regionFilter && (
+          <Link
+            href="/admin/parts"
+            className="inline-flex items-center gap-1.5 mt-2 text-xs font-bold text-secondary hover:underline"
+          >
+            <XIcon className="w-3.5 h-3.5" /> Retirer le filtre (voir toutes les
+            régions)
+          </Link>
+        )}
       </div>
+
+      {isClassicAdmin && !adminRegionName && (
+        <div className="mb-6 p-3 rounded-lg bg-warning/10 border border-warning/30 text-warning text-sm flex gap-2">
+          <Info className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>
+            Aucune région n&apos;est assignée à votre compte admin. Contactez le
+            Super Admin.
+          </span>
+        </div>
+      )}
 
       {/* Bandeau de stats */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
@@ -71,10 +110,13 @@ export default function AdminPartsClient({
         <div className="bg-card border border-border rounded-2xl p-12 text-center">
           <Package className="w-12 h-12 mx-auto mb-4 text-foreground/20" />
           <h2 className="text-xl font-bold text-foreground mb-2">
-            Aucune annonce sur la plateforme
+            {isClassicAdmin || regionFilter
+              ? "Aucune annonce dans ce périmètre"
+              : "Aucune annonce sur la plateforme"}
           </h2>
           <p className="text-foreground/60">
-            Dès qu&apos;un utilisateur publiera une pièce, elle apparaîtra ici.
+            Dès qu&apos;un utilisateur publiera une pièce dans ce périmètre,
+            elle apparaîtra ici.
           </p>
         </div>
       ) : (

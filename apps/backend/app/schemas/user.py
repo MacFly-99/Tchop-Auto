@@ -17,6 +17,7 @@ class UserBase(BaseModel):
 class UserCreate(UserBase):
     password: str = Field(min_length=8)
     role: UserRole = UserRole.USER
+    region_id: Optional[int] = None  # Super Admin uniquement (ignoré pour admin secteur)
 
 
 class UserResponse(UserBase):
