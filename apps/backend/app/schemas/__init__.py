@@ -2,7 +2,18 @@ from .brand import BrandResponse, BrandBase
 from .car_model import CarModelResponse, CarModelWithBrandResponse
 from .cart import CartItemAdd, CartItemUpdate, CartItemResponse, CartResponse
 from .category import CategoryResponse
+from .conversation import (
+    ConversationParticipant,
+    ConversationPartSummary,
+    ConversationLastMessage,
+    ConversationListItem,
+    ConversationListResponse,
+    ConversationDetailResponse,
+    ConversationCreate,
+    UnreadCountResponse,
+)
 from .dashboard import DashboardResponse, DashboardPartSummary
+from .message import MessageCreate, MessageResponse
 from .part import (
     PartResponse, PartCreate, PartUpdate, PartImageResponse,
     PartAdminResponse, SellerSummary,
@@ -24,7 +35,12 @@ __all__ = [
     "CarModelResponse", "CarModelWithBrandResponse",
     "CartItemAdd", "CartItemUpdate", "CartItemResponse", "CartResponse",
     "CategoryResponse",
+    "ConversationParticipant", "ConversationPartSummary",
+    "ConversationLastMessage", "ConversationListItem",
+    "ConversationListResponse", "ConversationDetailResponse",
+    "ConversationCreate", "UnreadCountResponse",
     "DashboardResponse", "DashboardPartSummary",
+    "MessageCreate", "MessageResponse",
     "PartResponse", "PartCreate", "PartUpdate",
     "PartImageResponse", "PartAdminResponse", "SellerSummary",
     "RegionResponse", "RegionBase",
