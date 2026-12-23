@@ -53,6 +53,9 @@ class PartResponse(PartBase):
     slug: str
     is_active: bool
     created_at: datetime
+    # Nécessaire pour que le frontend détecte la propriété (désactiver
+    # "Contacter le vendeur" si c'est sa propre annonce)
+    seller_id: Optional[int] = None
     category: CategoryResponse
     car_model: CarModelWithBrandResponse
     images: List[PartImageResponse] = []

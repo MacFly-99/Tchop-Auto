@@ -32,7 +32,6 @@ MESSAGES_PAGE_SIZE = 50
 # ============================================================
 
 def _part_primary_image(db: Session, part_id: int) -> Optional[str]:
-    """Retourne le chemin relatif de l'image primaire d'une pièce (ou None)."""
     imgs = db.query(PartImage).filter(PartImage.part_id == part_id).all()
     if not imgs:
         return None
@@ -69,12 +68,6 @@ def _other_user(conv: Conversation, me: User) -> User:
 def _get_conversation_for_user(
     db: Session, conversation_id: int, user: User
 ) -> Conversation:
-    """
-    Charge une conversation accessible par l'utilisateur.
-    - 404 si elle n'existe pas
-    - 404 si elle ne le concerne pas (pas de 403, pour ne pas révéler l'existence)
-    - 404 si elle est soft-deleted pour sa vue (buyer ou seller)
-    """
     conv = (
         db.query(Conversation)
         .options(
@@ -95,7 +88,6 @@ def _get_conversation_for_user(
         if conv.deleted_by_seller_at is not None:
             raise HTTPException(status_code=404, detail="Conversation introuvable.")
     else:
-        # L'utilisateur n'est ni buyer ni seller → on simule un 404
         raise HTTPException(status_code=404, detail="Conversation introuvable.")
 
     return conv
@@ -114,7 +106,7 @@ def _serialize_message(msg: Message, me_id: int) -> MessageResponse:
 
 
 # ============================================================
-# GET /conversations/unread-count  — DOIT être avant /{id}
+# GET /conversations/unread-count  — AVANT /{id}
 # ============================================================
 
 @router.get("/unread-count", response_model=UnreadCountResponse)
@@ -122,25 +114,19 @@ def get_unread_count(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """
-    Nombre de conversations contenant au moins un message non lu
-    (reçu par l'utilisateur connecté, non soft-deleted pour lui).
-    """
     my_id = current_user.id
 
-    # Sous-requête : conversations où je suis participant actif (non supprimées pour moi)
     conv_filter = or_(
         and_(Conversation.buyer_id == my_id, Conversation.deleted_by_buyer_at.is_(None)),
         and_(Conversation.seller_id == my_id, Conversation.deleted_by_seller_at.is_(None)),
     )
 
-    # Conversation IDs avec au moins un message non lu reçu
     unread_conv_ids = (
         db.query(Message.conversation_id)
         .join(Conversation, Conversation.id == Message.conversation_id)
         .filter(
             conv_filter,
-            Message.sender_id != my_id,  # reçu (pas envoyé par moi)
+            Message.sender_id != my_id,
             Message.read_at.is_(None),
         )
         .distinct()
@@ -160,10 +146,6 @@ def list_conversations(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """
-    Liste mes conversations triées par activité récente (last_message_at DESC).
-    Inclut : autre participant, pièce résumée, dernier message, compteur unread.
-    """
     my_id = current_user.id
 
     conv_filter = or_(
@@ -188,12 +170,9 @@ def list_conversations(
 
     for conv in conversations:
         other = _other_user(conv, current_user)
-
-        # Si l'autre user a été soft-deleted → on masque la conversation
         if other.deleted_at is not None:
             continue
 
-        # Dernier message de la conversation
         last_msg = (
             db.query(Message)
             .filter(Message.conversation_id == conv.id)
@@ -201,7 +180,6 @@ def list_conversations(
             .first()
         )
 
-        # Compteur unread (messages reçus non lus dans cette conv)
         unread_count = (
             db.query(func.count(Message.id))
             .filter(
@@ -214,7 +192,7 @@ def list_conversations(
         )
 
         if unread_count > 0:
-            total_unread += 1  # On compte les conversations, pas les messages
+            total_unread += 1
 
         items.append(
             ConversationListItem(
@@ -250,18 +228,13 @@ def list_conversations(
     response_model=ConversationDetailResponse,
     status_code=status.HTTP_201_CREATED,
 )
-@limiter.limit("10/minute")
+@limiter.limit("3/minute")  # ← RÉDUIT (avant : 10/minute)
 def create_or_continue_conversation(
     request: Request,
     body: ConversationCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """
-    Initie une conversation avec un vendeur pour une pièce donnée (avec 1er message).
-    Idempotent : si la conversation existe déjà pour ce trio, on la réutilise
-    (et on "ressuscite" si elle avait été soft-deleted par l'acheteur).
-    """
     part = (
         db.query(Part)
         .filter(
@@ -285,7 +258,6 @@ def create_or_continue_conversation(
     if not seller or seller.deleted_at is not None or not seller.is_active:
         raise HTTPException(404, detail="Vendeur introuvable ou inactif.")
 
-    # Get-or-create
     conv = (
         db.query(Conversation)
         .filter(
@@ -297,7 +269,6 @@ def create_or_continue_conversation(
     )
 
     if conv:
-        # Ressuscite la vue buyer si elle avait été masquée
         if conv.deleted_by_buyer_at is not None:
             conv.deleted_by_buyer_at = None
     else:
@@ -307,9 +278,8 @@ def create_or_continue_conversation(
             part_id=part.id,
         )
         db.add(conv)
-        db.flush()  # pour obtenir conv.id
+        db.flush()
 
-    # Créer le message
     now = datetime.now(timezone.utc)
     msg = Message(
         conversation_id=conv.id,
@@ -322,7 +292,6 @@ def create_or_continue_conversation(
     db.refresh(conv)
     db.refresh(msg)
 
-    # Retour : conversation avec ses 50 derniers messages (le nouveau inclus)
     last_messages = (
         db.query(Message)
         .filter(Message.conversation_id == conv.id)
@@ -348,21 +317,16 @@ def create_or_continue_conversation(
 @router.get("/{conversation_id}", response_model=ConversationDetailResponse)
 def get_conversation(
     conversation_id: int,
-    before_id: Optional[int] = Query(
-        None,
-        description="Charge les messages strictement antérieurs à ce message_id (pagination 'Voir plus')",
-    ),
+    before_id: Optional[int] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     conv = _get_conversation_for_user(db, conversation_id, current_user)
     other = _other_user(conv, current_user)
 
-    # Si l'autre user est soft-deleted → 404 (conversation inaccessible)
     if other.deleted_at is not None:
         raise HTTPException(status_code=404, detail="Conversation introuvable.")
 
-    # Query des messages
     q = db.query(Message).filter(Message.conversation_id == conv.id)
 
     if before_id is not None:
@@ -375,7 +339,6 @@ def get_conversation(
             raise HTTPException(404, detail="Message de référence introuvable.")
         q = q.filter(Message.created_at < pivot.created_at)
 
-    # On charge (page_size + 1) pour savoir s'il y en a d'autres
     fetched = (
         q.order_by(Message.created_at.desc())
         .limit(MESSAGES_PAGE_SIZE + 1)
@@ -383,7 +346,7 @@ def get_conversation(
     )
     has_more = len(fetched) > MESSAGES_PAGE_SIZE
     messages = fetched[:MESSAGES_PAGE_SIZE]
-    messages.reverse()  # remettre dans l'ordre chronologique
+    messages.reverse()
 
     return ConversationDetailResponse(
         id=conv.id,
@@ -403,7 +366,7 @@ def get_conversation(
     response_model=MessageResponse,
     status_code=status.HTTP_201_CREATED,
 )
-@limiter.limit("10/minute")
+@limiter.limit("5/minute")  # ← RÉDUIT (avant : 10/minute)
 def send_message(
     request: Request,
     conversation_id: int,

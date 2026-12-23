@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import { ToastProvider } from "@/components/ui/Toast";
 import { getCurrentUser } from "@/lib/auth";
 import { fetchCartCount } from "@/lib/cart-actions";
+import { fetchUnreadCount } from "@/lib/messages-actions";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({
@@ -35,6 +36,7 @@ export default async function RootLayout({
 }) {
   const user = await getCurrentUser();
   const cartCount = user ? await fetchCartCount() : 0;
+  const unreadMessages = user ? await fetchUnreadCount() : 0;
 
   return (
     <html
@@ -47,7 +49,11 @@ export default async function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen flex flex-col bg-background`}
       >
         <ToastProvider>
-          <Navbar user={user} cartCount={cartCount} />
+          <Navbar
+            user={user}
+            cartCount={cartCount}
+            unreadMessages={unreadMessages}
+          />
           <main className="grow">{children}</main>
           <Footer />
         </ToastProvider>
