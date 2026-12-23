@@ -72,6 +72,7 @@ export interface Part {
   stock: number;
   is_active: boolean;
   created_at: string;
+  seller_id: number | null;
   category: Category;
   car_model: CarModel;
   images: PartImage[];
@@ -104,7 +105,7 @@ export interface CartResponse {
 }
 
 // ============================================================
-// Stats (pages admin)
+// Stats
 // ============================================================
 
 export interface PeriodStats {
@@ -170,7 +171,7 @@ export interface StatsGlobalResponse {
 }
 
 // ============================================================
-// Dashboard (page personnelle)
+// Dashboard
 // ============================================================
 
 export interface DashboardPartSummary {
@@ -196,4 +197,62 @@ export interface DashboardResponse {
   cart_total_amount: number;
   stock_value: number;
   recent_parts: DashboardPartSummary[];
+}
+
+// ============================================================
+// Messagerie
+// ============================================================
+
+export interface ConversationParticipant {
+  id: number;
+  full_name: string | null;
+  email: string;
+  region: Region | null;
+}
+
+export interface ConversationPartSummary {
+  id: number;
+  title: string;
+  slug: string;
+  price: number;
+  is_active: boolean;
+  primary_image_url: string | null;
+}
+
+export interface ConversationLastMessage {
+  content: string;
+  created_at: string;
+  is_mine: boolean;
+}
+
+export interface ConversationListItem {
+  id: number;
+  other_user: ConversationParticipant;
+  part: ConversationPartSummary | null;
+  last_message: ConversationLastMessage | null;
+  unread_count: number;
+  last_message_at: string;
+}
+
+export interface ConversationListResponse {
+  conversations: ConversationListItem[];
+  total_unread: number;
+}
+
+export interface Message {
+  id: number;
+  conversation_id: number;
+  sender_id: number;
+  content: string;
+  read_at: string | null;
+  created_at: string;
+  is_mine: boolean;
+}
+
+export interface ConversationDetail {
+  id: number;
+  other_user: ConversationParticipant;
+  part: ConversationPartSummary | null;
+  messages: Message[];
+  has_more: boolean;
 }

@@ -19,19 +19,31 @@ import {
 } from "lucide-react";
 import { User } from "@/types";
 import { logoutAction } from "@/lib/auth";
+import { fetchUnreadCount } from "@/lib/messages-actions";
 import SearchModal from "@/components/SearchModal";
 
 export default function Navbar({
   user,
   cartCount = 0,
+  unreadMessages = 0,
 }: {
   user: User | null;
   cartCount?: number;
+  unreadMessages?: number;
 }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(unreadMessages);
+  const [previousUnreadMessages, setPreviousUnreadMessages] =
+    useState(unreadMessages);
   const userMenuRef = useRef<HTMLDivElement>(null);
+
+  // Sync lors d'une navigation, sans synchronisation dans un effet.
+  if (previousUnreadMessages !== unreadMessages) {
+    setPreviousUnreadMessages(unreadMessages);
+    setUnreadCount(unreadMessages);
+  }
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -46,8 +58,32 @@ export default function Navbar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Polling unread count toutes les 30 s (si connecté)
+  useEffect(() => {
+    if (!user) return;
+    const refresh = async () => {
+      const count = await fetchUnreadCount();
+      setUnreadCount(count);
+    };
+    refresh();
+    const interval = setInterval(refresh, 30000);
+    return () => clearInterval(interval);
+  }, [user]);
+
+  // Écoute l'event custom pour refresh immédiat (ex: ouverture d'une conv)
+  useEffect(() => {
+    if (!user) return;
+    const handler = async () => {
+      const count = await fetchUnreadCount();
+      setUnreadCount(count);
+    };
+    window.addEventListener("unread:refresh", handler);
+    return () => window.removeEventListener("unread:refresh", handler);
+  }, [user]);
+
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
-  const badgeText = cartCount > 99 ? "99+" : String(cartCount);
+  const cartBadge = cartCount > 99 ? "99+" : String(cartCount);
+  const msgBadge = unreadCount > 99 ? "99+" : String(unreadCount);
 
   const openSearch = () => {
     setIsMobileMenuOpen(false);
@@ -102,9 +138,15 @@ export default function Navbar({
               </button>
               <Link
                 href="/messages"
-                className="p-2 text-foreground/70 hover:text-primary hover:bg-background/80 rounded-md transition-colors"
+                className="relative p-2 text-foreground/70 hover:text-primary hover:bg-background/80 rounded-md transition-colors"
+                aria-label={`Messages${unreadCount > 0 ? ` (${unreadCount} non lus)` : ""}`}
               >
                 <MessageSquare className="w-5 h-5" />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 flex items-center justify-center rounded-full bg-secondary text-secondary-foreground text-[10px] font-black leading-none">
+                    {msgBadge}
+                  </span>
+                )}
               </Link>
               <Link
                 href="/panier"
@@ -114,7 +156,7 @@ export default function Navbar({
                 <ShoppingCart className="w-5 h-5" />
                 {cartCount > 0 && (
                   <span className="absolute -top-0.5 -right-0.5 min-w-4.5 h-4.5 px-1 flex items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-black leading-none">
-                    {badgeText}
+                    {cartBadge}
                   </span>
                 )}
               </Link>
@@ -311,10 +353,15 @@ export default function Navbar({
                   </Link>
                   <Link
                     href="/messages"
-                    className="block px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
+                    className="flex items-center justify-between px-3 py-3 rounded-md text-base font-medium hover:bg-background hover:text-primary transition-colors"
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
-                    Messages
+                    <span>Messages</span>
+                    {unreadCount > 0 && (
+                      <span className="min-w-5 h-5 px-1.5 flex items-center justify-center rounded-full bg-secondary text-secondary-foreground text-xs font-black">
+                        {msgBadge}
+                      </span>
+                    )}
                   </Link>
                   <Link
                     href="/panier"
@@ -324,7 +371,7 @@ export default function Navbar({
                     <span>Panier</span>
                     {cartCount > 0 && (
                       <span className="min-w-5 h-5 px-1.5 flex items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-black">
-                        {badgeText}
+                        {cartBadge}
                       </span>
                     )}
                   </Link>
