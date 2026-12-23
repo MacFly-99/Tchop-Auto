@@ -14,6 +14,7 @@ from app.api import (
     car_models_router,
     cart_router,
     categories_router,
+    conversations_router,
     dashboard_router,
     parts_router,
     regions_router,
@@ -100,6 +101,7 @@ app.include_router(auth_router, prefix=settings.API_V1_STR)
 app.include_router(users_router, prefix=settings.API_V1_STR)
 app.include_router(admin_router, prefix=settings.API_V1_STR)
 app.include_router(dashboard_router, prefix=settings.API_V1_STR)
+app.include_router(conversations_router, prefix=settings.API_V1_STR)
 app.include_router(brands_router, prefix=settings.API_V1_STR)
 app.include_router(categories_router, prefix=settings.API_V1_STR)
 app.include_router(car_models_router, prefix=settings.API_V1_STR)
