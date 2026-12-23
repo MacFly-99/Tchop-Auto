@@ -14,10 +14,23 @@ class UserBase(BaseModel):
     country: Optional[str] = "France"
 
 
-class UserCreate(UserBase):
+class UserRegister(BaseModel):
+    """Inscription publique : email, password, nom, CP, ville, région obligatoires.
+    Adresse optionnelle (non intrusive)."""
+    email: EmailStr
     password: str = Field(min_length=8)
-    role: UserRole = UserRole.USER
-    region_id: Optional[int] = None  # Super Admin uniquement (ignoré pour admin secteur)
+    full_name: str = Field(min_length=2, max_length=100)
+    address: Optional[str] = Field(None, max_length=255)
+    postal_code: str = Field(pattern=r"^\d{5}$")
+    city: str = Field(min_length=2, max_length=100)
+    country: str = Field(default="France", min_length=2, max_length=100)
+    region_id: int
+
+
+class UserCreate(UserBase):
+    """Création par un admin : role forcé à USER (promotion via /admin-region)."""
+    password: str = Field(min_length=8)
+    region_id: Optional[int] = None
 
 
 class UserResponse(UserBase):

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { User } from "@/types";
+import { User, Region } from "@/types";
 import {
   updateMyProfile,
   changeMyPassword,
@@ -19,7 +19,13 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import Modal from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 
-export default function SettingsClient({ user }: { user: User }) {
+export default function SettingsClient({
+  user,
+  regions,
+}: {
+  user: User;
+  regions: Region[];
+}) {
   const toast = useToast();
   const [fullName, setFullName] = useState(user.full_name || "");
   const [email, setEmail] = useState(user.email);
@@ -27,6 +33,7 @@ export default function SettingsClient({ user }: { user: User }) {
   const [postalCode, setPostalCode] = useState(user.postal_code || "");
   const [city, setCity] = useState(user.city || "");
   const [country, setCountry] = useState(user.country || "France");
+  const [regionId, setRegionId] = useState(user.region?.id?.toString() || "");
   const [profilePending, setProfilePending] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -35,6 +42,11 @@ export default function SettingsClient({ user }: { user: User }) {
   const [passwordPending, setPasswordPending] = useState(false);
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  const currentRegionId = user.region?.id?.toString() || "";
+  const isAdmin = user.role === "admin";
+  const wouldDemote =
+    isAdmin && regionId !== "" && regionId !== currentRegionId;
 
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,12 +58,19 @@ export default function SettingsClient({ user }: { user: User }) {
       postal_code: postalCode,
       city,
       country,
+      region_id: regionId ? parseInt(regionId, 10) : undefined,
     });
     setProfilePending(false);
     if (res.error) {
       toast.error(res.error);
     } else {
-      toast.success("Profil mis à jour avec succès.");
+      if (wouldDemote) {
+        toast.warning(
+          "Profil mis à jour. Votre rôle admin a été retiré suite au changement de région.",
+        );
+      } else {
+        toast.success("Profil mis à jour avec succès.");
+      }
     }
   };
 
@@ -111,11 +130,13 @@ export default function SettingsClient({ user }: { user: User }) {
                 htmlFor="settings-name"
                 className="block text-sm font-medium mb-1"
               >
-                Nom complet
+                Nom complet <span className="text-danger">*</span>
               </label>
               <input
                 id="settings-name"
                 type="text"
+                required
+                minLength={2}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
@@ -127,7 +148,7 @@ export default function SettingsClient({ user }: { user: User }) {
                 htmlFor="settings-email"
                 className="block text-sm font-medium mb-1"
               >
-                Adresse email
+                Adresse email <span className="text-danger">*</span>
               </label>
               <input
                 id="settings-email"
@@ -143,7 +164,7 @@ export default function SettingsClient({ user }: { user: User }) {
           <div className="flex items-center gap-2 pt-2">
             <MapPin className="w-4 h-4 text-secondary" />
             <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">
-              Adresse de facturation
+              Localisation
             </h3>
           </div>
 
@@ -152,12 +173,14 @@ export default function SettingsClient({ user }: { user: User }) {
               htmlFor="settings-address"
               className="block text-sm font-medium mb-1"
             >
-              Adresse <span className="text-danger">*</span>
+              Adresse{" "}
+              <span className="text-xs font-normal text-foreground/50">
+                (optionnel)
+              </span>
             </label>
             <input
               id="settings-address"
               type="text"
-              required
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
@@ -177,6 +200,8 @@ export default function SettingsClient({ user }: { user: User }) {
                 id="settings-postal"
                 type="text"
                 required
+                pattern="\d{5}"
+                maxLength={5}
                 value={postalCode}
                 onChange={(e) => setPostalCode(e.target.value)}
                 className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
@@ -194,6 +219,7 @@ export default function SettingsClient({ user }: { user: User }) {
                 id="settings-city"
                 type="text"
                 required
+                minLength={2}
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
@@ -216,6 +242,43 @@ export default function SettingsClient({ user }: { user: User }) {
                 className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
               />
             </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="settings-region"
+              className="block text-sm font-medium mb-1"
+            >
+              Région de résidence <span className="text-danger">*</span>
+            </label>
+            <select
+              id="settings-region"
+              required
+              value={regionId}
+              onChange={(e) => setRegionId(e.target.value)}
+              className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
+            >
+              <option value="">— Sélectionnez votre région —</option>
+              {regions.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-foreground/50 mt-1">
+              Requise pour être promu admin de région par le Super Admin.
+            </p>
+            {wouldDemote && (
+              <div className="mt-3 p-3 rounded-lg bg-warning/10 border border-warning/30 text-warning text-xs flex gap-2">
+                <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+                <span>
+                  Vous êtes actuellement admin de{" "}
+                  <strong>{user.admin_region?.name}</strong>. Changer de région
+                  va <strong>immédiatement retirer votre rôle admin</strong> et
+                  libérer cette région pour un autre admin.
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end">

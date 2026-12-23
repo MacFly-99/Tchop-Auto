@@ -26,8 +26,6 @@ export default async function AdminUsersPage({
   const regionIdRaw =
     typeof sp.region_id === "string" ? parseInt(sp.region_id, 10) : undefined;
 
-  // Filtre région : uniquement pour le Super Admin.
-  // Admin classique → backend scope automatiquement sur sa région.
   const regionFilterId =
     currentUser.role === "super_admin" && Number.isFinite(regionIdRaw)
       ? regionIdRaw
@@ -46,6 +44,7 @@ export default async function AdminUsersPage({
     <UsersManager
       users={users}
       currentUser={currentUser}
+      regions={regions}
       regionFilter={regionFilter}
     />
   );

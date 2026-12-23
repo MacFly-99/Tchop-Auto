@@ -2,18 +2,20 @@
 
 import { useState } from "react";
 import { updateUser, adminResetPassword } from "@/lib/users";
-import { User } from "@/types";
-import { Edit, Lock } from "lucide-react";
+import { User, Region } from "@/types";
+import { Edit, Lock, AlertTriangle } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 
 export default function EditUserModal({
   user,
   currentUser,
+  regions,
   onClose,
 }: {
   user: User;
   currentUser: User;
+  regions: Region[];
   onClose: () => void;
 }) {
   const toast = useToast();
@@ -25,10 +27,20 @@ export default function EditUserModal({
   const [postalCode, setPostalCode] = useState(user.postal_code || "");
   const [city, setCity] = useState(user.city || "");
   const [country, setCountry] = useState(user.country || "France");
+  const [regionId, setRegionId] = useState(user.region?.id?.toString() || "");
   const [isPending, setIsPending] = useState(false);
 
   const [newPassword, setNewPassword] = useState("");
   const [resetPending, setResetPending] = useState(false);
+
+  const currentRegionId = user.region?.id?.toString() || "";
+  const isAdmin = user.role === "admin";
+  const wouldDemote =
+    isAdmin &&
+    regionId !== "" &&
+    regionId !== currentRegionId &&
+    user.admin_region !== null &&
+    user.admin_region !== undefined;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,12 +52,19 @@ export default function EditUserModal({
       postal_code: postalCode,
       city,
       country,
+      region_id: regionId ? parseInt(regionId, 10) : undefined,
     });
     setIsPending(false);
     if (res.error) {
       toast.error(res.error);
     } else {
-      toast.success("Profil mis à jour avec succès.");
+      if (wouldDemote) {
+        toast.warning(
+          `${user.full_name || user.email} a été rétrogradé en utilisateur suite au changement de région.`,
+        );
+      } else {
+        toast.success("Profil mis à jour avec succès.");
+      }
       onClose();
     }
   };
@@ -178,6 +197,42 @@ export default function EditUserModal({
           </div>
         </div>
 
+        <div>
+          <label
+            htmlFor="edit-region"
+            className="block text-sm font-medium mb-1"
+          >
+            Région de résidence
+          </label>
+          <select
+            id="edit-region"
+            value={regionId}
+            onChange={(e) => setRegionId(e.target.value)}
+            className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
+          >
+            <option value="">— Aucune —</option>
+            {regions.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-foreground/50 mt-1">
+            Requise pour promouvoir l&apos;utilisateur en admin de région.
+          </p>
+          {wouldDemote && (
+            <div className="mt-3 p-3 rounded-lg bg-warning/10 border border-warning/30 text-warning text-xs flex gap-2">
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>
+                Cet utilisateur est admin de{" "}
+                <strong>{user.admin_region?.name}</strong>. Changer sa région va{" "}
+                <strong>immédiatement retirer son rôle admin</strong> et libérer
+                cette région.
+              </span>
+            </div>
+          )}
+        </div>
+
         <div className="flex justify-end gap-3 pt-2">
           <button
             type="button"
@@ -237,8 +292,7 @@ export default function EditUserModal({
       {isSelf && (
         <p className="mt-6 text-xs text-foreground/60 bg-background border border-border rounded-lg p-3">
           Pour changer votre propre mot de passe, rendez-vous dans{" "}
-          <span className="font-bold text-foreground">Paramètres</span> (une
-          vérification du mot de passe actuel est requise).
+          <span className="font-bold text-foreground">Paramètres</span>.
         </p>
       )}
     </Modal>
