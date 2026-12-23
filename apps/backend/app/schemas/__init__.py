@@ -2,6 +2,7 @@ from .brand import BrandResponse, BrandBase
 from .car_model import CarModelResponse, CarModelWithBrandResponse
 from .cart import CartItemAdd, CartItemUpdate, CartItemResponse, CartResponse
 from .category import CategoryResponse
+from .dashboard import DashboardResponse, DashboardPartSummary
 from .part import (
     PartResponse, PartCreate, PartUpdate, PartImageResponse,
     PartAdminResponse, SellerSummary,
@@ -23,6 +24,7 @@ __all__ = [
     "CarModelResponse", "CarModelWithBrandResponse",
     "CartItemAdd", "CartItemUpdate", "CartItemResponse", "CartResponse",
     "CategoryResponse",
+    "DashboardResponse", "DashboardPartSummary",
     "PartResponse", "PartCreate", "PartUpdate",
     "PartImageResponse", "PartAdminResponse", "SellerSummary",
     "RegionResponse", "RegionBase",

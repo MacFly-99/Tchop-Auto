@@ -104,7 +104,7 @@ export interface CartResponse {
 }
 
 // ============================================================
-// Stats
+// Stats (pages admin)
 // ============================================================
 
 export interface PeriodStats {
@@ -167,4 +167,33 @@ export interface StatsGlobalResponse {
   by_category: CategoryBreakdownItem[];
   top_regions: RegionCountItem[];
   region_coverage: RegionCoverageItem[];
+}
+
+// ============================================================
+// Dashboard (page personnelle)
+// ============================================================
+
+export interface DashboardPartSummary {
+  id: number;
+  title: string;
+  slug: string;
+  price: number;
+  is_active: boolean;
+  created_at: string;
+  primary_image_url: string | null;
+}
+
+export interface DashboardResponse {
+  user_id: number;
+  full_name: string | null;
+  email: string;
+  role: UserRole;
+  region: Region | null;
+  member_since: string;
+  total_parts: number;
+  active_parts: number;
+  cart_items_count: number;
+  cart_total_amount: number;
+  stock_value: number;
+  recent_parts: DashboardPartSummary[];
 }
