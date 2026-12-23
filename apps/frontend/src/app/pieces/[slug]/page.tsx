@@ -77,6 +77,7 @@ export default async function PartDetailPage({
   if (!part) notFound();
 
   const user = await getCurrentUser();
+  const isOwner = user !== null && part.seller_id === user.id;
 
   const brandName = part.car_model?.brand?.name || "";
   const modelName = part.car_model?.name || "";
@@ -185,8 +186,10 @@ export default async function PartDetailPage({
             <PartActions
               partId={part.id}
               slug={part.slug}
+              partTitle={part.title}
               stock={part.stock}
               isAuthenticated={!!user}
+              isOwner={isOwner}
             />
           </div>
         </div>
