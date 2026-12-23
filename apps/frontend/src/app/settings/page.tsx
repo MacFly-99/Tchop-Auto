@@ -1,4 +1,5 @@
 import { getCurrentUser } from "@/lib/auth";
+import { getRegions } from "@/lib/api";
 import { redirect } from "next/navigation";
 import SettingsClient from "./SettingsClient";
 
@@ -10,5 +11,6 @@ export const metadata = {
 export default async function SettingsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  return <SettingsClient user={user} />;
+  const regions = await getRegions();
+  return <SettingsClient user={user} regions={regions} />;
 }
