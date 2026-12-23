@@ -55,6 +55,7 @@ export async function updateUser(
     postal_code?: string;
     city?: string;
     country?: string;
+    region_id?: number;
   },
 ): Promise<{ error?: string; user?: User }> {
   const headers = await getAuthHeader();
@@ -88,6 +89,42 @@ export async function updateUserRole(
   }
   revalidatePath("/admin/users");
   return {};
+}
+
+export async function assignAdminRegion(
+  userId: number,
+  regionId: number,
+): Promise<{ error?: string; user?: User }> {
+  const headers = await getAuthHeader();
+  const res = await fetch(`${API_URL}/users/${userId}/admin-region`, {
+    method: "PUT",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ region_id: regionId }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return { error: err.detail || "Erreur lors de la promotion" };
+  }
+  revalidatePath("/admin/users");
+  revalidatePath("/", "layout");
+  return { user: await res.json() };
+}
+
+export async function unassignAdminRegion(
+  userId: number,
+): Promise<{ error?: string; user?: User }> {
+  const headers = await getAuthHeader();
+  const res = await fetch(`${API_URL}/users/${userId}/admin-region`, {
+    method: "DELETE",
+    headers,
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    return { error: err.detail || "Erreur lors de la rétrogradation" };
+  }
+  revalidatePath("/admin/users");
+  revalidatePath("/", "layout");
+  return { user: await res.json() };
 }
 
 export async function adminResetPassword(

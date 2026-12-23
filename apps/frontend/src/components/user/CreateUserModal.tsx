@@ -2,36 +2,47 @@
 
 import { useState } from "react";
 import { createUser } from "@/lib/users";
-import { User, UserRole } from "@/types";
+import { User, Region } from "@/types";
 import { UserPlus } from "lucide-react";
 import Modal from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 
+const inputClass =
+  "w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none";
+
 export default function CreateUserModal({
   currentUser,
+  regions,
   onClose,
 }: {
   currentUser: User;
+  regions: Region[];
   onClose: () => void;
 }) {
   const toast = useToast();
+  const isSuperAdmin = currentUser.role === "super_admin";
+
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<UserRole>("user");
+  const [regionId, setRegionId] = useState("");
   const [isPending, setIsPending] = useState(false);
-
-  const allowedRoles: UserRole[] =
-    currentUser.role === "super_admin" ? ["user", "admin"] : ["user"];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSuperAdmin && !regionId) {
+      toast.error(
+        "Veuillez sélectionner une région pour le nouvel utilisateur.",
+      );
+      return;
+    }
     setIsPending(true);
     const res = await createUser({
       email,
       full_name: fullName || undefined,
       password,
-      role,
+      role: "user",
+      region_id: isSuperAdmin ? parseInt(regionId, 10) : undefined,
     });
     setIsPending(false);
     if (res.error) {
@@ -66,7 +77,7 @@ export default function CreateUserModal({
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
+            className={inputClass}
             placeholder="Jean Dupont"
           />
         </div>
@@ -75,7 +86,7 @@ export default function CreateUserModal({
             htmlFor="create-email"
             className="block text-sm font-medium mb-1"
           >
-            Email
+            Email <span className="text-danger">*</span>
           </label>
           <input
             id="create-email"
@@ -83,7 +94,7 @@ export default function CreateUserModal({
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
+            className={inputClass}
             placeholder="jean@exemple.fr"
           />
         </div>
@@ -92,7 +103,7 @@ export default function CreateUserModal({
             htmlFor="create-password"
             className="block text-sm font-medium mb-1"
           >
-            Mot de passe temporaire
+            Mot de passe temporaire <span className="text-danger">*</span>
           </label>
           <input
             id="create-password"
@@ -101,37 +112,50 @@ export default function CreateUserModal({
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
+            className={inputClass}
             placeholder="8 caractères minimum"
           />
           <p className="text-xs text-foreground/50 mt-1">
             L&apos;utilisateur pourra le modifier dans ses paramètres.
           </p>
         </div>
-        <div>
-          <label
-            htmlFor="create-role"
-            className="block text-sm font-medium mb-1"
-          >
-            Rôle
-          </label>
-          <select
-            id="create-role"
-            value={role}
-            onChange={(e) => setRole(e.target.value as UserRole)}
-            className="w-full px-3 py-2.5 bg-background border border-border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-          >
-            {allowedRoles.map((r) => (
-              <option key={r} value={r}>
-                {r === "user"
-                  ? "Utilisateur"
-                  : r === "admin"
-                    ? "Administrateur"
-                    : "Super Admin"}
-              </option>
-            ))}
-          </select>
-        </div>
+
+        {isSuperAdmin && (
+          <div>
+            <label
+              htmlFor="create-region"
+              className="block text-sm font-medium mb-1"
+            >
+              Région <span className="text-danger">*</span>
+            </label>
+            <select
+              id="create-region"
+              required
+              value={regionId}
+              onChange={(e) => setRegionId(e.target.value)}
+              className={inputClass}
+            >
+              <option value="">— Sélectionnez une région —</option>
+              {regions.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-foreground/50 mt-1">
+              L&apos;utilisateur sera rattaché à cette région.
+            </p>
+          </div>
+        )}
+
+        {!isSuperAdmin && (
+          <p className="text-xs text-foreground/60 bg-background border border-border rounded-lg p-3">
+            L&apos;utilisateur sera automatiquement rattaché à votre région (
+            {(currentUser.admin_region?.name || currentUser.region?.name) ??
+              "—"}
+            ).
+          </p>
+        )}
 
         <div className="flex justify-end gap-3 pt-2">
           <button

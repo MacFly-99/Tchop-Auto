@@ -8,14 +8,8 @@ from app.core.database import get_db
 from app.core.security import get_password_hash, verify_password
 from app.models import Part, Region, User, UserRole
 from app.schemas import (
-    UserResponse,
-    UserCreate,
-    UserUpdate,
-    UserRoleUpdate,
-    UserAdminRegionUpdate,
-    PasswordChange,
-    PasswordReset,
-    AccountDelete,
+    UserResponse, UserCreate, UserUpdate, UserRoleUpdate,
+    UserAdminRegionUpdate, PasswordChange, PasswordReset, AccountDelete,
 )
 from app.api.deps import get_current_admin, get_current_super_admin, get_current_user
 
@@ -45,7 +39,15 @@ def _validate_region_exists(db: Session, region_id: int) -> Region:
     return region
 
 
-def _apply_user_update(user: User, user_in: UserUpdate, db: Session) -> None:
+def _apply_user_update(
+    user: User, user_in: UserUpdate, db: Session
+) -> bool:
+    """
+    Applique les changements. Retourne True si l'utilisateur a été
+    auto-rétrogradé (changement de région sur un admin).
+    """
+    was_demoted = False
+
     if user_in.email and user_in.email != user.email:
         _check_email_unique(db, user_in.email, exclude_id=user.id)
         user.email = user_in.email
@@ -59,9 +61,24 @@ def _apply_user_update(user: User, user_in: UserUpdate, db: Session) -> None:
         user.city = user_in.city
     if user_in.country is not None:
         user.country = user_in.country
+
     if user_in.region_id is not None:
         _validate_region_exists(db, user_in.region_id)
-        user.region_id = user_in.region_id
+        region_changed = user_in.region_id != user.region_id
+        if region_changed:
+            # AUTO-RÉTROGRADATION : si l'utilisateur est admin d'une région
+            # et change pour une autre, il perd immédiatement son statut admin.
+            if (
+                user.role == UserRole.ADMIN
+                and user.admin_region_id is not None
+                and user.admin_region_id != user_in.region_id
+            ):
+                user.admin_region_id = None
+                user.role = UserRole.USER
+                was_demoted = True
+            user.region_id = user_in.region_id
+
+    return was_demoted
 
 
 def _ensure_admin_scope(current_user: User, target: User) -> None:
@@ -160,8 +177,7 @@ def get_all_users(
     ),
 ):
     """
-    - Admin secteur : liste **restreinte** aux users de sa région **+ le Super Admin**
-      (visible globalement, en lecture seule — non modifiable/supprimable par la hiérarchie).
+    - Admin secteur : restreint à sa région **+ le Super Admin** (lecture seule).
     - Super Admin : tous les users, avec filtre optionnel `?region_id=`.
     """
     query = db.query(User).filter(User.deleted_at == None)
@@ -189,34 +205,34 @@ def create_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin),
 ):
-    if ROLE_HIERARCHY[user_in.role] >= ROLE_HIERARCHY[current_user.role]:
-        raise HTTPException(
-            status_code=403,
-            detail="Vous ne pouvez pas créer un utilisateur avec un rôle supérieur ou égal au vôtre.",
-        )
-
+    """
+    Création d'un utilisateur (rôle USER uniquement — la promotion admin passe
+    par /admin-region).
+    """
     _check_email_unique(db, user_in.email)
 
-    # Détermination de la région :
-    # - Admin secteur -> forcé à sa propre région (region_id du payload ignoré)
-    # - Super Admin -> region_id fourni (validé) ou None
+    # Détermination de la région
     if current_user.role == UserRole.ADMIN:
         if current_user.admin_region_id is None:
             raise HTTPException(
                 status_code=403,
                 detail="Aucune région assignée à ce compte admin.",
             )
-        target_region_id: Optional[int] = current_user.admin_region_id
-    else:
+        target_region_id: int = current_user.admin_region_id
+    else:  # SUPER_ADMIN
+        if user_in.region_id is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Super Admin : region_id requis pour créer un utilisateur.",
+            )
+        _validate_region_exists(db, user_in.region_id)
         target_region_id = user_in.region_id
-        if target_region_id is not None:
-            _validate_region_exists(db, target_region_id)
 
     new_user = User(
         email=user_in.email,
         full_name=user_in.full_name,
         hashed_password=get_password_hash(user_in.password),
-        role=user_in.role,
+        role=UserRole.USER,  # Toujours USER à la création — promotion via /admin-region
         is_active=True,
         region_id=target_region_id,
     )
@@ -233,9 +249,6 @@ def update_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_admin),
 ):
-    # SÉCURITÉ MÉTIER : seul le Super Admin peut modifier les infos d'un utilisateur.
-    # (Un admin secteur peut uniquement réinitialiser un mot de passe via
-    # /users/{id}/reset-password, pas éditer le profil.)
     if current_user.role != UserRole.SUPER_ADMIN:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -422,9 +435,7 @@ def delete_user(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_super_admin),
 ):
-    """
-    Soft delete d'un utilisateur. **Réservé au Super Admin**.
-    """
+    """Soft delete d'un utilisateur. Réservé au Super Admin."""
     user = db.query(User).filter(
         User.id == user_id, User.deleted_at == None
     ).first()
