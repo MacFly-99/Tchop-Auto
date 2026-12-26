@@ -1,0 +1,82 @@
+PROPRIETARY SOFTWARE LICENSE — ALL RIGHTS RESERVED
+
+Copyright (c) 2026 Matteo Ventura
+
+All rights reserved.
+
+================================================================================
+
+1. # OWNERSHIP
+
+The software, source code, design, graphics, texts, database schema,
+documentation, and any other original elements composing the "Tchop Auto"
+platform (the "Software") are the exclusive property of [Prénom Nom]
+(the "Author"), and are protected by copyright laws, including the French
+Code de la propriété intellectuelle (notably articles L111-1 and following,
+and L335-2 and following) and international copyright treaties.
+
+# ================================================================================ 2. RESTRICTIONS
+
+No part of the Software may be reproduced, distributed, modified, adapted,
+translated, decompiled, reverse-engineered, publicly displayed, sublicensed,
+or used — in whole or in part — for any commercial or non-commercial purpose
+without the prior written consent of the Author.
+
+In particular, the following actions are strictly prohibited:
+
+a) Copying, cloning, or mirroring the source code or any substantial part
+of it;
+b) Redistributing the Software or any derivative work, whether free of
+charge or for a fee;
+c) Modifying, adapting, or creating derivative works;
+d) Reverse-engineering, decompiling, or disassembling the Software;
+e) Extracting data at scale (scraping, bots, automated queries);
+f) Removing or altering any copyright notice, license notice, or
+attribution contained in the Software.
+
+# ================================================================================ 3. THIRD-PARTY COMPONENTS
+
+The Software incorporates third-party open source dependencies. These
+dependencies remain the property of their respective authors and are governed
+by their own licenses, as listed in the THIRD-PARTY-LICENSES.md file at the
+root of this repository and reproduced on the /licences-tiers page of the
+platform.
+
+The proprietary nature of the Software as a whole does not, and cannot,
+override the licenses of third-party components.
+
+# ================================================================================ 4. PERMITTED USE
+
+The Author grants itself — and grants only to individuals or entities
+explicitly authorized in writing by the Author — the right to:
+
+- Use, run, and operate the Software on any infrastructure;
+- Modify the Software for internal purposes;
+- Distribute the Software's services (the website tchop-auto.fr and its
+  derivatives) to end users.
+
+Any person visiting the public website is granted a limited, non-exclusive,
+non-transferable, revocable license to consult the publicly accessible pages
+and use the platform's features, strictly in accordance with the Terms of
+Service (/cgu).
+
+# ================================================================================ 5. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, AND NON-INFRINGEMENT. IN NO EVENT SHALL
+THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY ARISING FROM,
+OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+# ================================================================================ 6. CONTACT
+
+For any license request, partnership inquiry, or legal matter, please contact:
+
+Matteo Ventura
+Email: contact.matteo.devweb@gmail.com
+
+# ================================================================================ 7. GOVERNING LAW
+
+This license shall be governed by and construed in accordance with the laws
+of France. Any dispute arising in connection with this license shall be
+subject to the exclusive jurisdiction of the French courts.
