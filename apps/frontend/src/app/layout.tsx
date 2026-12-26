@@ -45,7 +45,7 @@ export const metadata: Metadata = {
       "Trouve la pièce qu'il te faut parmi des milliers de références.",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
         alt: "Tchop Auto - Pièces Auto",
