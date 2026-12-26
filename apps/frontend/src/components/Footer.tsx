@@ -13,9 +13,9 @@ export default function Footer() {
                 <Car className="w-5 h-5 text-white" />
               </div>
               <span className="font-black text-xl tracking-tight uppercase italic text-white">
-                Auto{" "}
+                Tchop{" "}
                 <span className="text-transparent bg-clip-text bg-linear-to-r from-orange-500 to-red-600">
-                  Tchop
+                  Auto
                 </span>
               </span>
             </Link>
@@ -129,14 +129,6 @@ export default function Footer() {
                   className="hover:text-white transition-colors"
                 >
                   Licences
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/licences-tiers"
-                  className="hover:text-white transition-colors"
-                >
-                  Licences tiers
                 </Link>
               </li>
               <li>
