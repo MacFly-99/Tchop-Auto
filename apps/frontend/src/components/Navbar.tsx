@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
-  Car,
   ShoppingCart,
   MessageSquare,
   Menu,
@@ -21,6 +20,7 @@ import { User } from "@/types";
 import { logoutAction } from "@/lib/auth";
 import { fetchUnreadCount } from "@/lib/messages-actions";
 import SearchModal from "@/components/SearchModal";
+import Logo from "@/components/Logo";
 
 export default function Navbar({
   user,
@@ -35,15 +35,7 @@ export default function Navbar({
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(unreadMessages);
-  const [previousUnreadMessages, setPreviousUnreadMessages] =
-    useState(unreadMessages);
   const userMenuRef = useRef<HTMLDivElement>(null);
-
-  // Sync lors d'une navigation, sans synchronisation dans un effet.
-  if (previousUnreadMessages !== unreadMessages) {
-    setPreviousUnreadMessages(unreadMessages);
-    setUnreadCount(unreadMessages);
-  }
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -58,7 +50,7 @@ export default function Navbar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Polling unread count toutes les 30 s (si connecté)
+  // Polling toutes les 30s pour rafraîchir le compteur unread
   useEffect(() => {
     if (!user) return;
     const refresh = async () => {
@@ -70,7 +62,7 @@ export default function Navbar({
     return () => clearInterval(interval);
   }, [user]);
 
-  // Écoute l'event custom pour refresh immédiat (ex: ouverture d'une conv)
+  // Refresh immédiat sur event custom (ex: ouverture d'une conversation)
   useEffect(() => {
     if (!user) return;
     const handler = async () => {
@@ -95,21 +87,8 @@ export default function Navbar({
       <header className="bg-card/90 backdrop-blur-md border-b border-border text-foreground sticky top-0 z-50 transition-colors duration-300 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div className="shrink-0 flex items-center gap-2">
-              <Link
-                href="/"
-                className="flex items-center gap-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md p-1"
-              >
-                <div className="bg-linear-to-br from-orange-500 to-red-600 p-2 rounded-lg shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform">
-                  <Car className="w-5 h-5 text-white" />
-                </div>
-                <span className="font-black text-xl tracking-tight uppercase italic text-foreground">
-                  Tchop{" "}
-                  <span className="text-transparent bg-clip-text bg-linear-to-r from-orange-500 to-red-600">
-                    Auto
-                  </span>
-                </span>
-              </Link>
+            <div className="shrink-0">
+              <Logo size="md" href="/" />
             </div>
 
             <nav className="hidden lg:flex items-center space-x-1">

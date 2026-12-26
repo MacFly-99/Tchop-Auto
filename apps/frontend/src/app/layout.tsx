@@ -14,10 +14,79 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://tchop-auto.fr";
+
 export const metadata: Metadata = {
-  title: "Tchop Auto | Pièces Auto Neuves et d'Occasion",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Tchop Auto | Pièces Auto Neuves et d'Occasion",
+    template: "%s | Tchop Auto",
+  },
   description:
-    "La plateforme française de référence pour l'achat et la vente de pièces détachées automobiles.",
+    "La plateforme française de référence pour l'achat et la vente de pièces détachées automobiles. Qualité, rapidité et sécurité.",
+  keywords: [
+    "pièces auto",
+    "pièces détachées",
+    "voiture",
+    "mécanique",
+    "occasion",
+    "neuves",
+    "Tchop Auto",
+  ],
+  authors: [{ name: "Tchop Auto" }],
+  creator: "Tchop Auto",
+  openGraph: {
+    type: "website",
+    locale: "fr_FR",
+    url: siteUrl,
+    siteName: "Tchop Auto",
+    title: "Tchop Auto | La plateforme des passionnés d'auto",
+    description:
+      "Trouve la pièce qu'il te faut parmi des milliers de références.",
+    images: [
+      {
+        url: "/og-image.jpg",
+        width: 1200,
+        height: 630,
+        alt: "Tchop Auto - Pièces Auto",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Tchop Auto | Pièces Auto",
+    description:
+      "La plateforme française de vente de pièces détachées automobiles.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  alternates: {
+    canonical: siteUrl,
+  },
+  // --- Favicons & PWA ---
+  icons: {
+    icon: [
+      { url: "/favicon-96x96.png", sizes: "96x96", type: "image/png" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    apple: [
+      {
+        url: "/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+  manifest: "/site.webmanifest",
 };
 
 export const viewport: Viewport = {
@@ -27,6 +96,7 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  maximumScale: 5,
 };
 
 export default async function RootLayout({

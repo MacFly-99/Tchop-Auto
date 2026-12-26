@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import {
   Search,
   ShieldCheck,
@@ -18,7 +19,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://tchop-auto.fr";
 export const metadata: Metadata = {
   title: "À propos | Tchop Auto",
   description:
-    "Découvrez la mission, les valeurs et l'histoire d'Tchop Auto, la plateforme française de référence pour l'achat et la vente de pièces détachées automobiles.",
+    "Découvrez la mission, les valeurs et l'histoire de Tchop Auto, la plateforme française de référence pour l'achat et la vente de pièces détachées automobiles.",
   alternates: { canonical: "/a-propos" },
   openGraph: {
     type: "website",
@@ -30,10 +31,10 @@ export const metadata: Metadata = {
       "Notre mission : connecter les passionnés d'automobile avec les bonnes pièces, au bon endroit et au bon prix.",
     images: [
       {
-        url: "/og-image.jpg",
+        url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "À propos de Tchop Auto",
+        alt: "Accueil de Tchop Auto",
       },
     ],
   },
@@ -45,13 +46,12 @@ export const metadata: Metadata = {
   },
 };
 
-// JSON-LD Organization — améliore la compréhension de l'entité par Google
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Tchop Auto",
   url: siteUrl,
-  logo: `${siteUrl}/logo.png`,
+  logo: `${siteUrl}/logo.webp`,
   description:
     "Plateforme française de vente de pièces détachées automobiles neuves et d'occasion.",
   areaServed: { "@type": "Country", name: "France" },
@@ -131,29 +131,15 @@ export default function AboutPage() {
             </div>
           </div>
 
-          {/* ============================================
-              IMAGE PLACEHOLDER #1 — À REMPLACER
-              --------------------------------------------
-              Instructions pour plus tard :
-              1. Placer l'image dans apps/frontend/public/images/about-mission.jpg
-              2. Importer Image : import Image from "next/image";
-              3. Remplacer le <div> ci-dessous par :
-
-              <Image
-                src="/images/about-mission.jpg"
-                alt="Atelier mécanique Tchop Auto"
-                width={600}
-                height={400}
-                className="rounded-2xl shadow-lg w-full h-auto"
-              />
-              ============================================ */}
-          <div className="aspect-3/2 bg-linear-to-br from-secondary/10 to-primary/10 border-2 border-dashed border-border rounded-2xl flex items-center justify-center">
-            <div className="text-center">
-              <Package className="w-12 h-12 text-foreground/20 mx-auto mb-2" />
-              <p className="text-sm font-medium text-foreground/40">
-                Image à venir
-              </p>
-            </div>
+          <div className="relative aspect-3/2 rounded-2xl overflow-hidden shadow-lg">
+            <Image
+              src="/images/about-mission.webp"
+              alt="Notre mission — Tchop Auto"
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
+              priority
+            />
           </div>
         </div>
       </section>
@@ -286,29 +272,14 @@ export default function AboutPage() {
       {/* ==================== HISTOIRE ==================== */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          {/* ============================================
-              IMAGE PLACEHOLDER #2 — À REMPLACER
-              --------------------------------------------
-              Instructions pour plus tard :
-              1. Placer l'image dans apps/frontend/public/images/about-team.jpg
-              2. Importer Image : import Image from "next/image";
-              3. Remplacer le <div> ci-dessous par :
-
-              <Image
-                src="/images/about-team.jpg"
-                alt="L'équipe Tchop Auto"
-                width={600}
-                height={400}
-                className="rounded-2xl shadow-lg w-full h-auto"
-              />
-              ============================================ */}
-          <div className="aspect-3/2 bg-linear-to-br from-primary/10 to-secondary/10 border-2 border-dashed border-border rounded-2xl flex items-center justify-center">
-            <div className="text-center">
-              <Users className="w-12 h-12 text-foreground/20 mx-auto mb-2" />
-              <p className="text-sm font-medium text-foreground/40">
-                Image à venir
-              </p>
-            </div>
+          <div className="relative aspect-3/2 rounded-2xl overflow-hidden shadow-lg">
+            <Image
+              src="/images/about-team.webp"
+              alt="L'équipe Tchop Auto"
+              fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
+              className="object-cover"
+            />
           </div>
 
           <div>
@@ -320,9 +291,10 @@ export default function AboutPage() {
             </h2>
             <div className="space-y-4 text-foreground/80 leading-relaxed">
               <p>
-                Tchop Auto est le fruit d&apos;une équipe de développeurs et de
+                Tchop Auto est le fruit d&apos;une équipe de développeur et de
                 passionnés d&apos;automobile qui ont voulu réinventer
-                l&apos;expérience d&apos;achat de pièces détachées en France.
+                l&apos;expérience d&apos;achat/revente de pièces détachées en
+                France.
               </p>
               <p>
                 Nous croyons qu&apos;une plateforme moderne peut concilier{" "}
