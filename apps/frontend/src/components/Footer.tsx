@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Car } from "lucide-react";
+import Logo from "@/components/Logo";
 
 export default function Footer() {
   return (
@@ -8,17 +8,7 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-6">
           {/* 1. Logo & Description */}
           <div className="col-span-1 md:col-span-2 lg:col-span-4">
-            <Link href="/" className="flex items-center gap-2 mb-4 group w-fit">
-              <div className="bg-linear-to-br from-orange-500 to-red-600 p-2 rounded-lg shadow-md shadow-orange-500/20 group-hover:scale-105 transition-transform">
-                <Car className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-black text-xl tracking-tight uppercase italic text-white">
-                Tchop{" "}
-                <span className="text-transparent bg-clip-text bg-linear-to-r from-orange-500 to-red-600">
-                  Auto
-                </span>
-              </span>
-            </Link>
+            <Logo size="md" href="/" className="mb-4 text-white" />
             <p className="text-sm text-white/70 leading-relaxed max-w-xs">
               La plateforme française de vente de pièces détachées automobiles.
               Des pièces de qualité, au meilleur prix.

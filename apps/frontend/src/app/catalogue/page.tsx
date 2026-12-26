@@ -21,6 +21,14 @@ export const metadata: Metadata = {
     title: "Catalogue de pièces auto | Tchop Auto",
     description:
       "Trouvez la pièce qu'il vous faut parmi des milliers de références.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Accueil de Tchop Auto",
+      },
+    ],
   },
 };
 
