@@ -3,6 +3,7 @@ services:
     name: tchop-auto-backend
     runtime: python
     plan: free
+    rootDir: apps/backend
     buildCommand: |
       pip install uv
       uv sync --frozen
