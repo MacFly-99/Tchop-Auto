@@ -32,3 +32,10 @@ services:
         value: "./logs"
       - key: PURGE_RETENTION_DAYS
         value: "30"
+      # --- Variables secrètes ---
+      - key: DATABASE_URL
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: BACKEND_CORS_ORIGINS
+        sync: false
