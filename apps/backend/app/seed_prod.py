@@ -7,24 +7,24 @@ Crée uniquement :
 - Les 5 catégories de pièces
 
 ⚠️  SÉCURITÉ :
-Le mot de passe du Super Admin doit être fourni via la variable
-d'environnement SUPERADMIN_PASSWORD. Si elle est absente, un mot de
-passe fort est généré aléatoirement et affiché UNE SEULE FOIS dans la
-console. Notez-le dans votre gestionnaire de mots de passe.
+Le mot de passe du Super Admin est lu depuis `settings.SUPERADMIN_PASSWORD`
+lui-même chargé depuis .env (gitignoré) ou les variables d'environnement.
+Si absent → un mot de passe fort est généré aléatoirement et affiché UNE
+SEULE FOIS dans la console.
 
 Exemples d'utilisation :
 
-    # Avec un mot de passe fourni en env
-    $env:SUPERADMIN_PASSWORD = "UnMotDePasseTresLongEtUnique!"
+    # Avec SUPERADMIN_PASSWORD dans .env (prod)
     uv run python -m app.seed_prod
 
-    # Sans env → mot de passe aléatoire généré et affiché
+    # Avec un mot de passe one-shot via env shell (override)
+    $env:SUPERADMIN_PASSWORD = "UnMotDePasseTresLongEtUnique!"
     uv run python -m app.seed_prod
 """
-import os
 import secrets
 import string
 
+from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.security import get_password_hash
 from app.models import Brand, CarModel, Category, User, UserRole
@@ -44,17 +44,15 @@ def seed_prod_data():
         # ============================================================
         # 1. SUPER ADMIN
         # ============================================================
-        superadmin_email = os.getenv(
-            "SUPERADMIN_EMAIL", "superadmin@tchop-auto.fr"
-        )
-        superadmin_password = os.getenv("SUPERADMIN_PASSWORD")
+        superadmin_email = settings.SUPERADMIN_EMAIL
+        superadmin_password = settings.SUPERADMIN_PASSWORD
 
         if not db.query(User).filter(User.email == superadmin_email).first():
             if not superadmin_password:
                 superadmin_password = _generate_strong_password()
                 print()
                 print("=" * 60)
-                print("⚠️  SUPERADMIN_PASSWORD non fourni en env.")
+                print("⚠️  SUPERADMIN_PASSWORD non fourni (ni .env ni env var).")
                 print("    Mot de passe généré automatiquement :")
                 print("")
                 print(f"    >>> {superadmin_password} <<<")

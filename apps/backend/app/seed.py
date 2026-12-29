@@ -8,6 +8,9 @@ Crée :
 - 20 pièces réparties sur les périodes (24h / semaine dernière / mois dernier / ancien)
   et sur plusieurs régions, conditions et catégories
 
+⚠️  Les mots de passe sont lus depuis .env.local (gitignoré).
+    Variables attendues : SEED_SUPERADMIN_PASSWORD, SEED_ADMIN_PASSWORD, SEED_USER_PASSWORD
+
 Idempotent : peut être relancé sans créer de doublons (skip par email / slug).
 """
 import re
@@ -15,6 +18,7 @@ import unicodedata
 from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 
+from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.security import get_password_hash
 from app.models import (
@@ -37,6 +41,15 @@ def _slugify(text: str) -> str:
     return text.strip("-")[:150]
 
 
+def _password_for_role(role: UserRole) -> str:
+    """Retourne le mot de passe dev correspondant au rôle (depuis .env.local)."""
+    if role == UserRole.SUPER_ADMIN:
+        return settings.SEED_SUPERADMIN_PASSWORD or ""
+    if role == UserRole.ADMIN:
+        return settings.SEED_ADMIN_PASSWORD or ""
+    return settings.SEED_USER_PASSWORD or ""
+
+
 # ============================================================
 # 1. UTILISATEURS
 # ============================================================
@@ -45,7 +58,6 @@ USERS_SPECS = [
     # --- Super Admin ---
     {
         "email": "superadmin@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Super Admin",
         "role": UserRole.SUPER_ADMIN,
         "region_name": "Île-de-France",
@@ -55,7 +67,6 @@ USERS_SPECS = [
     # --- Admins secteur (3 régions couvertes) ---
     {
         "email": "admin.idf@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Admin Île-de-France",
         "role": UserRole.ADMIN,
         "region_name": "Île-de-France",
@@ -64,7 +75,6 @@ USERS_SPECS = [
     },
     {
         "email": "admin.ara@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Admin Auvergne-Rhône-Alpes",
         "role": UserRole.ADMIN,
         "region_name": "Auvergne-Rhône-Alpes",
@@ -73,7 +83,6 @@ USERS_SPECS = [
     },
     {
         "email": "admin.paca@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Admin Provence-Alpes-Côte d'Azur",
         "role": UserRole.ADMIN,
         "region_name": "Provence-Alpes-Côte d'Azur",
@@ -83,7 +92,6 @@ USERS_SPECS = [
     # --- Users réguliers ---
     {
         "email": "user.idf@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Utilisateur Île-de-France",
         "role": UserRole.USER,
         "region_name": "Île-de-France",
@@ -92,7 +100,6 @@ USERS_SPECS = [
     },
     {
         "email": "user.ara@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Utilisateur Auvergne-Rhône-Alpes",
         "role": UserRole.USER,
         "region_name": "Auvergne-Rhône-Alpes",
@@ -101,7 +108,6 @@ USERS_SPECS = [
     },
     {
         "email": "user.paca@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Utilisateur PACA",
         "role": UserRole.USER,
         "region_name": "Provence-Alpes-Côte d'Azur",
@@ -110,7 +116,6 @@ USERS_SPECS = [
     },
     {
         "email": "user.bretagne@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Utilisateur Bretagne",
         "role": UserRole.USER,
         "region_name": "Bretagne",
@@ -119,7 +124,6 @@ USERS_SPECS = [
     },
     {
         "email": "user.normandie@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Utilisateur Normandie",
         "role": UserRole.USER,
         "region_name": "Normandie",
@@ -128,7 +132,6 @@ USERS_SPECS = [
     },
     {
         "email": "user.occitanie@tchop-auto.fr",
-        "password": "REDACTED",
         "full_name": "Utilisateur Occitanie",
         "role": UserRole.USER,
         "region_name": "Occitanie",
@@ -168,9 +171,6 @@ CATEGORIES_DATA = [
 # 3. PIÈCES (20 pièces réparties)
 # ============================================================
 
-# Chaque pièce : (seller_key, title, condition, category_slug, brand_slug, model_name,
-#                 price, stock, city, region_name, zip_code, period)
-# period ∈ {"24h", "week", "month", "old"}
 PARTS_SPECS = [
     # ---------- 24h (4 pièces) ----------
     ("user.normandie", "Plaquettes de frein avant Renault Clio 4", "adaptable", "freinage", "renault", "Clio", 45.90, 6, "Rouen", "Normandie", "76000", "24h"),
@@ -209,10 +209,23 @@ def _period_to_timestamp(period: str, now_utc: datetime, week_start, month_start
         return week_start + timedelta(days=2)
     if period == "month":
         return month_start + timedelta(days=5)
-    return month_start - timedelta(days=45)  # old
+    return month_start - timedelta(days=45)
 
 
 def seed_data():
+    # ------------------------------------------------------------
+    # Validation : les mots de passe dev doivent être dans .env.local
+    # ------------------------------------------------------------
+    if not settings.SEED_SUPERADMIN_PASSWORD:
+        print("❌ SEED_SUPERADMIN_PASSWORD manquant dans .env.local")
+        return
+    if not settings.SEED_ADMIN_PASSWORD:
+        print("❌ SEED_ADMIN_PASSWORD manquant dans .env.local")
+        return
+    if not settings.SEED_USER_PASSWORD:
+        print("❌ SEED_USER_PASSWORD manquant dans .env.local")
+        return
+
     db = SessionLocal()
     try:
         # Pré-calcul des bornes temporelles
@@ -253,9 +266,12 @@ def seed_data():
                 spec["period"], now_utc, week_start, month_start
             )
 
+            # Mot de passe dérivé du rôle
+            password = _password_for_role(spec["role"])
+
             user = User(
                 email=spec["email"],
-                hashed_password=get_password_hash(spec["password"]),
+                hashed_password=get_password_hash(password),
                 full_name=spec["full_name"],
                 role=spec["role"],
                 is_active=True,
@@ -264,7 +280,7 @@ def seed_data():
                 created_at=created_at,
             )
             db.add(user)
-            db.flush()  # pour avoir l'id
+            db.flush()
             users_by_key[spec["email"].split("@")[0]] = user
             print(
                 f"  ✓ {spec['email']} ({spec['role'].value}) - {spec['region_name']}"
@@ -276,7 +292,7 @@ def seed_data():
         # 2. MARQUES + MODÈLES
         # ============================================================
         print("→ Marques & modèles...")
-        models_by_key: dict[tuple[str, str], CarModel] = {}  # (brand_slug, model_name) → CarModel
+        models_by_key: dict[tuple[str, str], CarModel] = {}
 
         for b_data in BRANDS_DATA:
             brand = db.query(Brand).filter(Brand.slug == b_data["slug"]).first()
@@ -354,7 +370,7 @@ def seed_data():
 
             seller = users_by_key.get(seller_key)
             if not seller:
-                print(f"  ⚠️  Vendeur introuvable : {seller_key}")
+                print(f"  ⚠️  Seller introuvable : {seller_key}")
                 continue
 
             category = categories_by_slug.get(category_slug)
@@ -392,17 +408,11 @@ def seed_data():
 
         db.commit()
 
-        print(f"✅ Seed terminé : {created_parts} pièces créées, {skipped_parts} ignorées (déjà existantes).")
+        print(f"✅ Seed terminé : {created_parts} pièces créées, {skipped_parts} ignorées.")
         print()
-        print("🔑 Comptes disponibles :")
-        print("   Super Admin     : superadmin@tchop-auto.fr / REDACTED")
-        print("   Admin IDF       : admin.idf@tchop-auto.fr / REDACTED")
-        print("   Admin ARA       : admin.ara@tchop-auto.fr / REDACTED")
-        print("   Admin PACA      : admin.paca@tchop-auto.fr / REDACTED")
-        print("   Users réguliers : user.<region>@tchop-auto.fr / REDACTED")
-        print()
-        print("📊 Régions couvertes par un admin : Île-de-France, Auvergne-Rhône-Alpes, Provence-Alpes-Côte d'Azur")
-        print("📊 Régions avec pièces sans admin : Bretagne (2), Normandie (1), Occitanie (1)")
+        print("🔑 Mots de passe : lus depuis .env.local (SEED_*_PASSWORD)")
+        print("📊 Régions couvertes : IDF, ARA, PACA")
+        print("📊 Régions avec pièces sans admin : Bretagne, Normandie, Occitanie")
 
     except Exception as e:
         db.rollback()
