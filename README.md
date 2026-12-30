@@ -126,9 +126,9 @@ Créer `apps/backend/.env.local` (ignoré par Git) pour les comptes de dev :
 
 ```env
 SEED_SUPERADMIN_EMAIL="superadmin@tchop-auto.fr"
-SEED_SUPERADMIN_PASSWORD="***REMOVED***"
-SEED_ADMIN_PASSWORD="***REMOVED***"
-SEED_USER_PASSWORD="***REMOVED***"
+SEED_SUPERADMIN_PASSWORD="<à-choisir>"
+SEED_ADMIN_PASSWORD="<à-choisir>"
+SEED_USER_PASSWORD="<à-choisir>"
 ```
 
 Créer `apps/frontend/.env.local` :
@@ -158,16 +158,13 @@ pnpm dev:backend    # http://localhost:8000 (Swagger : /docs)
 
 ### Comptes de démo
 
-Pour le **développement uniquement**.
+Créés par `app.seed`, pour le **développement uniquement**. Les mots de passe sont ceux définis dans `apps/backend/.env.local`.
 
-| Rôle | Email | Mot de passe |
+| Rôle | Email | Variable du mot de passe |
 | --- | --- | --- |
-| Super Admin | `superadmin@tchop-auto.fr` | `***REMOVED***` |
-| Admin IDF | `admin.idf@tchop-auto.fr` | `***REMOVED***` |
-| Admin ARA | `admin.ara@tchop-auto.fr` | `***REMOVED***` |
-| Admin PACA | `admin.paca@tchop-auto.fr` | `***REMOVED***` |
-| User IDF | `user.idf@tchop-auto.fr` | `***REMOVED***` |
-| 6 autres utilisateurs | voir `seed.py` | `***REMOVED***` |
+| Super Admin | `superadmin@tchop-auto.fr` | `SEED_SUPERADMIN_PASSWORD` |
+| Admins (IDF, ARA, PACA) | `admin.idf@`, `admin.ara@`, `admin.paca@tchop-auto.fr` | `SEED_ADMIN_PASSWORD` |
+| Utilisateurs | `user.idf@tchop-auto.fr`, etc. (voir `seed.py`) | `SEED_USER_PASSWORD` |
 
 ## Variables d'environnement
 
