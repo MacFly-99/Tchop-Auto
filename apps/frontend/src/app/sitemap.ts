@@ -51,12 +51,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.1,
     },
     {
-      url: `${baseUrl}/licences-tiers`,
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.1,
-    },
-    {
       url: `${baseUrl}/support`,
       lastModified: new Date(),
       changeFrequency: "monthly",
