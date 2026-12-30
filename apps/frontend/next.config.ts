@@ -2,16 +2,16 @@
 const isDev = process.env.NODE_ENV === "development";
 
 const nextConfig = {
+  poweredByHeader: false,
+
   images: {
     remotePatterns: [
       { protocol: "http", hostname: "localhost", port: "8000" },
       { protocol: "http", hostname: "127.0.0.1", port: "8000" },
     ],
-    // Next.js 16 : protection SSRF sur les IP privées activée par défaut.
-    // En dev, on autorise explicitement localhost/127.0.0.1 pour le backend local.
-    // En prod, les images seront sur un bucket/CDN public.
     ...(isDev ? { dangerouslyAllowLocalIP: true } : {}),
   },
+
   async headers() {
     return [
       {
@@ -23,6 +23,11 @@ const nextConfig = {
           {
             key: "Strict-Transport-Security",
             value: "max-age=31536000; includeSubDomains; preload",
+          },
+          {
+            key: "Permissions-Policy",
+            value:
+              "camera=(), microphone=(), geolocation=(), payment=(), fullscreen=()",
           },
           {
             key: "Content-Security-Policy",
